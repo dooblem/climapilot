@@ -80,11 +80,14 @@ class DaikinApi {
   /// `/aircon/get_control_info` and sent back unchanged.
   ///
   /// - [setTemp]: target temperature, rounded to the nearest 0.5 degree.
+  /// - [setTempDelta]: change applied to the aircon's current target
+  ///   temperature (e.g. `0.5` or `-0.5`). Ignored if [setTemp] is given.
   /// - [power]: `'1'` on, `'0'` off.
   /// - [mode]: operating mode (e.g. `'3'` cool).
   /// - [fanDir]: fan direction (`f_dir`).
   Future<void> setControl({
     double? setTemp,
+    double? setTempDelta,
     String? power,
     String? mode,
     String? fanDir,
@@ -92,13 +95,27 @@ class DaikinApi {
     // Read the current settings, used for every value not given.
     final current = await _get('/aircon/get_control_info');
 
+    // Work out the new target temperature, if it changes.
+    final double? newTemp;
+    if (setTemp != null) {
+      newTemp = setTemp;
+    } else if (setTempDelta != null) {
+      final currentTemp = double.tryParse(current['stemp'] ?? '');
+      if (currentTemp == null) {
+        throw const _ApiException('No numeric target temperature to change');
+      }
+      newTemp = currentTemp + setTempDelta;
+    } else {
+      newTemp = null;
+    }
+
     // Send the new settings.
     // The API rejects the request unless stemp, pow, mode and shum are all
     // set, so they are always sent. f_dir is optional: only sent if given.
     await _get('/aircon/set_control_info', {
-      'stemp': setTemp != null
+      'stemp': newTemp != null
           // The aircon only accepts 0.5 degree steps, formatted like "23.5".
-          ? ((setTemp * 2).round() / 2).toStringAsFixed(1)
+          ? ((newTemp * 2).round() / 2).toStringAsFixed(1)
           : current['stemp'] ?? '',
       'pow': power ?? current['pow'] ?? '',
       'mode': mode ?? current['mode'] ?? '',
