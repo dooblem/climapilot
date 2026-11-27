@@ -255,8 +255,8 @@ class _AirconPanelState extends State<AirconPanel> {
       children: [
         Text(widget.host, style: Theme.of(context).textTheme.titleMedium),
 
-        // Power button: filled when the aircon is on.
-        IconButton(
+        // Power button: outlined when off, filled when the aircon is on.
+        IconButton.outlined(
           isSelected: isOn,
           icon: const Icon(Icons.power_settings_new),
           style: isOn
