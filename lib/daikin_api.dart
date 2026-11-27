@@ -41,6 +41,52 @@ class SensorInfo {
   });
 }
 
+/// Monitor data returned by `/aircon/get_monitordata`.
+///
+/// The aircon sends each value as hex-encoded ASCII (e.g. `2b323230` is
+/// "+220"), which is 10 times the real value. A value is null when it is
+/// missing or can't be decoded (e.g. "**" when unavailable).
+class MonitorData {
+  /// Fan speed, `fan`.
+  final double? fan;
+
+  /// Fan angle, `fangl`.
+  final double? fanAngle;
+
+  /// Raw room temperature, `rawrtmp`.
+  final double? rawRoomTemp;
+
+  /// Target temperature, `trtmp`.
+  final double? targetTemp;
+
+  /// Heat exchanger temperature, `hetmp`.
+  final double? heatExchangerTemp;
+
+  /// Outside temperature, `otmp`.
+  final double? outsideTemp;
+
+  /// Compressor frequency, `cmpfrq`.
+  final double? compressorFreq;
+
+  /// Power, `pow`. Not scaled: it is a code, not a measurement.
+  final int? power;
+
+  /// Operating mode, `mode`. Not scaled: it is a code, not a measurement.
+  final int? mode;
+
+  const MonitorData({
+    required this.fan,
+    required this.fanAngle,
+    required this.rawRoomTemp,
+    required this.targetTemp,
+    required this.heatExchangerTemp,
+    required this.outsideTemp,
+    required this.compressorFreq,
+    required this.power,
+    required this.mode,
+  });
+}
+
 /// Client for the Daikin local REST API.
 class DaikinApi {
   // TODO: make the IP address configurable.
@@ -71,6 +117,21 @@ class DaikinApi {
       outsideTemp: values['otemp'] ?? '',
       error: values['err'] ?? '',
       compressorFreq: values['cmpfreq'] ?? '',
+    );
+  }
+
+  Future<MonitorData> getMonitorData() async {
+    final values = await _get('/aircon/get_monitordata');
+    return MonitorData(
+      fan: decodeMonitorValue(values['fan']),
+      fanAngle: decodeMonitorValue(values['fangl']),
+      rawRoomTemp: decodeMonitorValue(values['rawrtmp']),
+      targetTemp: decodeMonitorValue(values['trtmp']),
+      heatExchangerTemp: decodeMonitorValue(values['hetmp']),
+      outsideTemp: decodeMonitorValue(values['otmp']),
+      compressorFreq: decodeMonitorValue(values['cmpfrq']),
+      power: decodeMonitorInt(values['pow']),
+      mode: decodeMonitorInt(values['mode']),
     );
   }
 
@@ -179,6 +240,33 @@ class DaikinApi {
       }
     }
     return result;
+  }
+
+  /// Decodes a monitor data measurement: hex -> ASCII -> number, divided by 10.
+  ///
+  /// For example `2b323230` -> "+220" -> 22.0. Returns null if [hex] is
+  /// missing or invalid.
+  static double? decodeMonitorValue(String? hex) {
+    final number = decodeMonitorInt(hex);
+    return number == null ? null : number / 10;
+  }
+
+  /// Decodes a monitor data value: hex -> ASCII -> integer, without scaling.
+  ///
+  /// For example `34` -> "4" -> 4. Returns null if [hex] is missing or
+  /// invalid.
+  static int? decodeMonitorInt(String? hex) {
+    if (hex == null || hex.isEmpty || hex.length.isOdd) return null;
+
+    // Convert each pair of hex digits to a character.
+    final chars = <int>[];
+    for (var i = 0; i < hex.length; i += 2) {
+      final code = int.tryParse(hex.substring(i, i + 2), radix: 16);
+      if (code == null) return null;
+      chars.add(code);
+    }
+
+    return int.tryParse(String.fromCharCodes(chars));
   }
 
   void close() => _client.close(force: true);
