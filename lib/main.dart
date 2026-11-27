@@ -17,7 +17,7 @@ class MainApp extends StatelessWidget {
   }
 }
 
-/// Offset subtracted from the sensor's `htemp` to get the room temp.
+/// Offset subtracted from the monitor's raw room temp to get the room temp.
 const double roomTempOffset = 4;
 
 /// Hosts of the aircons shown on the page.
@@ -111,8 +111,8 @@ class _AirconPanelState extends State<AirconPanel> {
   // is in progress.
   ControlInfo? _info;
   Object? _infoError;
-  SensorInfo? _sensorInfo;
-  Object? _sensorError;
+  MonitorData? _monitor;
+  Object? _monitorError;
 
   @override
   void initState() {
@@ -129,12 +129,11 @@ class _AirconPanelState extends State<AirconPanel> {
     super.dispose();
   }
 
-  /// Reloads everything (app start and Reload button).
+  /// Reloads everything (app start, Reload button, after a command).
   Future<void> _reload() async {
-    await Future.wait([_reloadControl(), _reloadSensor()]);
+    await Future.wait([_reloadControl(), _reloadMonitor()]);
   }
 
-  /// Reloads only the control info, after a command was sent.
   Future<void> _reloadControl() async {
     try {
       final info = await _api.getControlInfo();
@@ -142,7 +141,6 @@ class _AirconPanelState extends State<AirconPanel> {
       setState(() {
         _info = info;
         _infoError = null;
-        _shownTemp = null;
         _shownPower = null;
       });
     } catch (e) {
@@ -150,16 +148,17 @@ class _AirconPanelState extends State<AirconPanel> {
     }
   }
 
-  Future<void> _reloadSensor() async {
+  /// The monitor data is only used for the room temp.
+  Future<void> _reloadMonitor() async {
     try {
-      final sensorInfo = await _api.getSensorInfo();
+      final monitor = await _api.getMonitorData();
       if (!mounted) return;
       setState(() {
-        _sensorInfo = sensorInfo;
-        _sensorError = null;
+        _monitor = monitor;
+        _monitorError = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _sensorError = e);
+      if (mounted) setState(() => _monitorError = e);
     }
   }
 
@@ -169,25 +168,22 @@ class _AirconPanelState extends State<AirconPanel> {
   // Delayed refresh scheduled after a command.
   Timer? _refreshTimer;
 
-  // Temp shown on screen and used as base for further clicks until the
-  // next refresh. null means: show the value read from the aircon.
-  double? _shownTemp;
-
-  // Same for the power state.
+  // Power state shown on screen until the next refresh. null means: show
+  // the value read from the aircon.
   bool? _shownPower;
 
-  /// Sends a command to the aircon, with the screen already updated by
-  /// the caller. [restore] undoes the screen update if the command fails.
+  /// Sends a command to the aircon. If the caller already updated the
+  /// screen, [restore] undoes that update if the command fails.
   Future<void> _send(
     Future<void> Function() command, {
-    required VoidCallback restore,
+    VoidCallback? restore,
   }) async {
     setState(() => _busy = true);
     try {
       await command();
     } catch (e) {
       if (mounted) {
-        setState(restore);
+        if (restore != null) setState(restore);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Error: $e')));
       }
@@ -200,24 +196,16 @@ class _AirconPanelState extends State<AirconPanel> {
         // Restarting the timer on each click gives a single refresh after
         // a burst of clicks.
         _refreshTimer?.cancel();
-        _refreshTimer = Timer(const Duration(seconds: 1), _reloadControl);
+        _refreshTimer = Timer(const Duration(seconds: 1), _reload);
       }
     }
   }
 
   /// Called by the +/- buttons: changes the set temp by [delta] degrees.
-  Future<void> _changeTemp(ControlInfo info, double delta) async {
-    // Start from the temp on screen (it may not be refreshed yet).
-    final current = _shownTemp ?? double.tryParse(info.setTemp);
-    if (current == null || _busy) return;
-    final newTemp = current + delta;
-
-    // First update the screen, then send the new temp to the aircon.
-    setState(() => _shownTemp = newTemp);
-    await _send(
-      () => _api.setControl(setTemp: newTemp),
-      restore: () => _shownTemp = current,
-    );
+  /// The aircon applies the delta to its own current set temp.
+  Future<void> _changeTemp(double delta) async {
+    if (_busy) return;
+    await _send(() => _api.setControl(setTempDelta: delta));
   }
 
   /// Called by the power button: switches the aircon on or off.
@@ -248,17 +236,17 @@ class _AirconPanelState extends State<AirconPanel> {
 
     final isOn = _shownPower ?? info.power == '1';
 
-    final sensor = _sensorInfo;
+    final monitor = _monitor;
+    final rawRoomTemp = monitor?.rawRoomTemp;
     final String roomTemp;
-    if (_sensorError != null) {
+    if (_monitorError != null) {
       roomTemp = 'error';
-    } else if (sensor == null) {
+    } else if (monitor == null) {
       roomTemp = '...';
+    } else if (rawRoomTemp == null) {
+      roomTemp = '--';
     } else {
-      final htemp = double.tryParse(sensor.insideTemp);
-      roomTemp = htemp == null
-          ? sensor.insideTemp
-          : (htemp - roomTempOffset).toStringAsFixed(1);
+      roomTemp = (rawRoomTemp - roomTempOffset).toStringAsFixed(1);
     }
 
     return Column(
@@ -282,8 +270,7 @@ class _AirconPanelState extends State<AirconPanel> {
         ),
         Text('mode : ${info.mode}'),
         Text('room temp : $roomTemp'),
-        // Shows the just-clicked temp until the next refresh.
-        Text('set temp : ${_shownTemp?.toStringAsFixed(1) ?? info.setTemp}'),
+        Text('set temp : ${info.setTemp}'),
         const SizedBox(height: 16),
 
         // -/+ buttons to change the set temp by 0.5 degree.
@@ -293,13 +280,13 @@ class _AirconPanelState extends State<AirconPanel> {
             IconButton.filled(
               icon: const Icon(Icons.remove),
               tooltip: '-0.5°',
-              onPressed: canChange ? () => _changeTemp(info, -0.5) : null,
+              onPressed: canChange ? () => _changeTemp(-0.5) : null,
             ),
             const SizedBox(width: 16),
             IconButton.filled(
               icon: const Icon(Icons.add),
               tooltip: '+0.5°',
-              onPressed: canChange ? () => _changeTemp(info, 0.5) : null,
+              onPressed: canChange ? () => _changeTemp(0.5) : null,
             ),
           ],
         ),
