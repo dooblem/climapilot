@@ -152,6 +152,7 @@ class _AirconPanelState extends State<AirconPanel> {
         _info = info;
         _infoError = null;
         _shownPower = null;
+        _shownTemp = null;
       });
     } catch (e) {
       if (mounted) setState(() => _infoError = e);
@@ -181,6 +182,14 @@ class _AirconPanelState extends State<AirconPanel> {
   // Power state shown on screen until the next refresh. null means: show
   // the value read from the aircon.
   bool? _shownPower;
+
+  // Set temp chosen with the slider, shown until the next refresh. null
+  // means: show the value read from the aircon.
+  double? _shownTemp;
+
+  // Range of the slider.
+  static const minTemp = 15.0;
+  static const maxTemp = 30.0;
 
   /// Sends a command to the aircon. If the caller already updated the
   /// screen, [restore] undoes that update if the command fails.
@@ -215,7 +224,17 @@ class _AirconPanelState extends State<AirconPanel> {
   /// The aircon applies the delta to its own current set temp.
   Future<void> _changeTemp(double delta) async {
     if (_busy) return;
+    setState(() => _shownTemp = null);
     await _send(() => _api.setControl(setTempDelta: delta));
+  }
+
+  /// Called when the slider handle is released: sets the temp to [temp].
+  Future<void> _setTemp(double temp) async {
+    if (_busy) return;
+    await _send(
+      () => _api.setControl(setTemp: temp),
+      restore: () => _shownTemp = null,
+    );
   }
 
   /// Called by the power button: switches the aircon on or off.
@@ -245,6 +264,11 @@ class _AirconPanelState extends State<AirconPanel> {
     final canChange = !_busy && double.tryParse(info.setTemp) != null;
 
     final isOn = _shownPower ?? info.power == '1';
+
+    // Slider position: the value being set, else the aircon's set temp.
+    // Clamped, as the aircon's range can differ from the slider's.
+    final sliderTemp = (_shownTemp ?? double.tryParse(info.setTemp) ?? minTemp)
+        .clamp(minTemp, maxTemp);
 
     final monitor = _monitor;
     final rawRoomTemp = monitor?.rawRoomTemp;
@@ -283,7 +307,8 @@ class _AirconPanelState extends State<AirconPanel> {
         Text('set temp : ${info.setTemp}'),
         const SizedBox(height: 16),
 
-        // -/+ buttons to change the set temp by 0.5 degree.
+        // -/+ buttons to change the set temp by 0.5 degree, with a slider
+        // in between.
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -292,7 +317,22 @@ class _AirconPanelState extends State<AirconPanel> {
               tooltip: '-0.5°',
               onPressed: canChange ? () => _changeTemp(-0.5) : null,
             ),
-            const SizedBox(width: 16),
+            SizedBox(
+              width: 200,
+              child: Slider(
+                value: sliderTemp,
+                min: minTemp,
+                max: maxTemp,
+                divisions: ((maxTemp - minTemp) / 0.5).round(),
+                label: sliderTemp.toStringAsFixed(1),
+                // Only moves the handle on screen. The command is sent once,
+                // when the handle is released.
+                onChanged: canChange
+                    ? (value) => setState(() => _shownTemp = value)
+                    : null,
+                onChangeEnd: canChange ? _setTemp : null,
+              ),
+            ),
             IconButton.filled(
               icon: const Icon(Icons.add),
               tooltip: '+0.5°',
