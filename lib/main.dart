@@ -72,7 +72,17 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
             runSpacing: 32,
             children: [
               for (final host in airconHosts)
-                AirconPanel(host: host, reload: _reload),
+                // Thin rounded frame around each aircon.
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: AirconPanel(host: host, reload: _reload),
+                ),
             ],
           ),
         ),
