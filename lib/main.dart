@@ -372,11 +372,9 @@ class _AirconPanelState extends State<AirconPanel> {
 
     return Stack(
       children: [
-        // Right padding keeps the content clear of the reload button.
-        Padding(
-          padding: const EdgeInsets.only(right: 48),
-          child: _buildContent(context),
-        ),
+        _buildContent(context),
+
+        // Overlaid on the top right corner, independently of the content.
         Positioned(top: 0, right: 0, child: reloadButton),
       ],
     );
