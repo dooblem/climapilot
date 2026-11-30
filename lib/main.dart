@@ -40,6 +40,14 @@ class MainApp extends StatelessWidget {
 /// Offset subtracted from the monitor's raw room temp to get the room temp.
 const double roomTempOffset = 4;
 
+/// Period of the automatic reload, while the app is active.
+const Duration autoReloadPeriod = Duration(seconds: 30);
+
+/// A non-forced reload is ignored if the previous one is more recent than
+/// this. Slightly shorter than [autoReloadPeriod], otherwise the periodic
+/// reload would often be ignored: it fires just under 30s after the last one.
+const Duration minReloadInterval = Duration(seconds: 25);
+
 /// Hosts of the aircons shown on the page.
 const List<String> airconHosts = ['192.168.1.15', '192.168.1.16'];
 
@@ -56,12 +64,46 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
   // Used to reload every AirconPanel at once.
   final _reload = ReloadController();
 
+  // Reloads all the panels when the app regains focus.
+  late final AppLifecycleListener _lifecycleListener;
+
+  // Reloads all the panels periodically, while the app is active.
+  Timer? _autoReloadTimer;
+
   @override
   void initState() {
     super.initState();
+    _lifecycleListener = AppLifecycleListener(
+      onStateChange: _onLifecycleChange,
+    );
+    _startAutoReload();
 
     // Reload all the panels at application start, once they are registered.
     WidgetsBinding.instance.addPostFrameCallback((_) => _reload.reloadAll());
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    _autoReloadTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onLifecycleChange(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _reload.reloadAll();
+      _startAutoReload();
+    } else {
+      // Not focused or not visible: no need to poll the aircons.
+      _autoReloadTimer?.cancel();
+    }
+  }
+
+  void _startAutoReload() {
+    _autoReloadTimer?.cancel();
+    _autoReloadTimer = Timer.periodic(autoReloadPeriod, (_) {
+      _reload.reloadAll();
+    });
   }
 
   /// Opens the fullscreen settings menu over this page.
@@ -124,16 +166,21 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
   }
 }
 
+/// A panel's reload function. Unless [force] is true, the reload is ignored
+/// if the panel was reloaded less than [minReloadInterval] ago.
+typedef Reloader = Future<void> Function({bool force});
+
 /// Collects the reload functions of the panels, to reload them all at once.
 class ReloadController {
-  final _reloaders = <Future<void> Function()>{};
+  final _reloaders = <Reloader>{};
 
-  void add(Future<void> Function() reloader) => _reloaders.add(reloader);
+  void add(Reloader reloader) => _reloaders.add(reloader);
 
-  void remove(Future<void> Function() reloader) => _reloaders.remove(reloader);
+  void remove(Reloader reloader) => _reloaders.remove(reloader);
 
-  Future<void> reloadAll() =>
-      Future.wait([for (final reloader in _reloaders.toList()) reloader()]);
+  Future<void> reloadAll({bool force = false}) => Future.wait([
+    for (final reloader in _reloaders.toList()) reloader(force: force),
+  ]);
 }
 
 /// Shows and controls one aircon.
@@ -175,9 +222,21 @@ class _AirconPanelState extends State<AirconPanel> {
   // loader.
   bool _reloading = false;
 
+  // When the last reload started. null if there was none yet.
+  DateTime? _lastReload;
+
   /// Reloads everything (reload button, reload all, after a command).
-  Future<void> _reload() async {
+  /// Unless [force] is true, it is ignored if the last reload is too recent.
+  Future<void> _reload({bool force = false}) async {
     if (_reloading) return;
+    final lastReload = _lastReload;
+    if (!force &&
+        lastReload != null &&
+        DateTime.now().difference(lastReload) < minReloadInterval) {
+      return;
+    }
+
+    _lastReload = DateTime.now();
     setState(() => _reloading = true);
     await Future.wait([_reloadControl(), _reloadMonitor()]);
     if (mounted) setState(() => _reloading = false);
@@ -254,7 +313,10 @@ class _AirconPanelState extends State<AirconPanel> {
         // Restarting the timer on each click gives a single refresh after
         // a burst of clicks.
         _refreshTimer?.cancel();
-        _refreshTimer = Timer(const Duration(seconds: 1), _reload);
+        _refreshTimer = Timer(
+          const Duration(seconds: 1),
+          () => _reload(force: true),
+        );
       }
     }
   }
@@ -305,7 +367,7 @@ class _AirconPanelState extends State<AirconPanel> {
         : IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Reload',
-            onPressed: _reload,
+            onPressed: () => _reload(force: true),
           );
 
     return Stack(
