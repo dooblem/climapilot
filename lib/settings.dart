@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'manage_aircons.dart';
 
 /// Seed colors offered for the app's color theme.
 enum ColorSeed {
@@ -18,10 +22,29 @@ enum ColorSeed {
   final Color color;
 }
 
+/// An aircon configured by the user.
+class Aircon {
+  /// Stable identifier, kept when the name or host is edited.
+  final String id;
+  final String name;
+  final String host;
+
+  const Aircon({required this.id, required this.name, required this.host});
+
+  Map<String, String> toJson() => {'id': id, 'name': name, 'host': host};
+
+  factory Aircon.fromJson(Map<String, dynamic> json) => Aircon(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    host: json['host'] as String,
+  );
+}
+
 /// App settings, saved in the platform's persistent storage.
 class AppSettings extends ChangeNotifier {
   static const _darkModeKey = 'darkMode';
   static const _colorSeedKey = 'colorSeed';
+  static const _airconsKey = 'aircons';
 
   final SharedPreferences _prefs;
 
@@ -52,6 +75,41 @@ class AppSettings extends ChangeNotifier {
     await _prefs.setString(_colorSeedKey, value.name);
     notifyListeners();
   }
+
+  /// The configured aircons, empty until the user adds some.
+  List<Aircon> get aircons {
+    final raw = _prefs.getString(_airconsKey);
+    if (raw == null) return [];
+    return [
+      for (final item in jsonDecode(raw) as List)
+        Aircon.fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
+  Future<void> setAircons(List<Aircon> value) async {
+    await _prefs.setString(
+      _airconsKey,
+      jsonEncode([for (final aircon in value) aircon.toJson()]),
+    );
+    notifyListeners();
+  }
+
+  /// Adds [aircon], or replaces the one with the same id.
+  Future<void> saveAircon(Aircon aircon) {
+    final list = aircons;
+    final index = list.indexWhere((a) => a.id == aircon.id);
+    if (index == -1) {
+      list.add(aircon);
+    } else {
+      list[index] = aircon;
+    }
+    return setAircons(list);
+  }
+
+  Future<void> deleteAircon(String id) => setAircons([
+    for (final a in aircons)
+      if (a.id != id) a,
+  ]);
 }
 
 /// Fullscreen settings menu, opened over the main page.
@@ -72,6 +130,17 @@ class SettingsPage extends StatelessWidget {
               title: const Text('Dark mode'),
               value: settings.darkMode,
               onChanged: settings.setDarkMode,
+            ),
+
+            ListTile(
+              title: const Text('Manage Aircons'),
+              leading: const Icon(Icons.ac_unit),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ManageAirconsPage(settings: settings),
+                ),
+              ),
             ),
 
             // Color theme: one round swatch per seed color.

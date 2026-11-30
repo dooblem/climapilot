@@ -48,9 +48,6 @@ const Duration autoReloadPeriod = Duration(seconds: 30);
 /// reload would often be ignored: it fires just under 30s after the last one.
 const Duration minReloadInterval = Duration(seconds: 25);
 
-/// Hosts of the aircons shown on the page.
-const List<String> airconHosts = ['192.168.1.15', '192.168.1.16'];
-
 class ControlInfoPage extends StatefulWidget {
   final AppSettings settings;
 
@@ -77,9 +74,6 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
       onStateChange: _onLifecycleChange,
     );
     _startAutoReload();
-
-    // Reload all the panels at application start, once they are registered.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reload.reloadAll());
   }
 
   @override
@@ -117,6 +111,14 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuilds when the configured aircons change.
+    return ListenableBuilder(
+      listenable: widget.settings,
+      builder: (context, _) => _buildPage(context, widget.settings.aircons),
+    );
+  }
+
+  Widget _buildPage(BuildContext context, List<Aircon> aircons) {
     return Scaffold(
       appBar: AppBar(title: const Text('Daikin')),
       body: Center(
@@ -130,7 +132,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                   spacing: 48,
                   runSpacing: 32,
                   children: [
-                    for (final host in airconHosts)
+                    for (final aircon in aircons)
                       // Thin rounded frame around each aircon.
                       Container(
                         padding: const EdgeInsets.all(16),
@@ -140,11 +142,26 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                           ),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: AirconPanel(host: host, reload: _reload),
+                        child: AirconPanel(
+                          // A new key recreates the panel when the host
+                          // changes, so it talks to the new address.
+                          key: ValueKey('${aircon.id}@${aircon.host}'),
+                          aircon: aircon,
+                          reload: _reload,
+                        ),
                       ),
                   ],
                 ),
               ),
+
+              if (aircons.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(
+                    'No aircon configured. Add one in the settings.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
 
               // Settings button, below the aircons: it scrolls with them.
               Align(
@@ -185,17 +202,17 @@ class ReloadController {
 
 /// Shows and controls one aircon.
 class AirconPanel extends StatefulWidget {
-  final String host;
+  final Aircon aircon;
   final ReloadController reload;
 
-  const AirconPanel({super.key, required this.host, required this.reload});
+  const AirconPanel({super.key, required this.aircon, required this.reload});
 
   @override
   State<AirconPanel> createState() => _AirconPanelState();
 }
 
 class _AirconPanelState extends State<AirconPanel> {
-  late final DaikinApi _api = DaikinApi(host: widget.host);
+  late final DaikinApi _api = DaikinApi(host: widget.aircon.host);
 
   // Last values read from the aircon. They stay on screen while a reload
   // is in progress.
@@ -208,6 +225,11 @@ class _AirconPanelState extends State<AirconPanel> {
   void initState() {
     super.initState();
     widget.reload.add(_reload);
+
+    // Load the values as soon as the panel is shown.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reload();
+    });
   }
 
   @override
@@ -383,10 +405,13 @@ class _AirconPanelState extends State<AirconPanel> {
   Widget _buildContent(BuildContext context) {
     final info = _info;
     if (_infoError != null) {
-      return Text('${widget.host}\nError: $_infoError');
+      return Text('${widget.aircon.name}\nError: $_infoError');
     }
     if (info == null) {
-      return Text(widget.host, style: Theme.of(context).textTheme.titleMedium);
+      return Text(
+        widget.aircon.name,
+        style: Theme.of(context).textTheme.titleMedium,
+      );
     }
 
     // The temp can't be changed while a change is in progress, or
@@ -417,7 +442,10 @@ class _AirconPanelState extends State<AirconPanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(widget.host, style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          widget.aircon.name,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
 
         // Power button: outlined when off, filled when the aircon is on.
         IconButton.outlined(

@@ -1,0 +1,143 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'settings.dart';
+
+/// Lists the configured aircons, with a button to add a new one.
+class ManageAirconsPage extends StatelessWidget {
+  final AppSettings settings;
+
+  const ManageAirconsPage({super.key, required this.settings});
+
+  void _edit(BuildContext context, Aircon? aircon) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AirconEditPage(settings: settings, aircon: aircon),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Manage Aircons')),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Add aircon',
+        onPressed: () => _edit(context, null),
+        child: const Icon(Icons.add),
+      ),
+      body: ListenableBuilder(
+        listenable: settings,
+        builder: (context, _) {
+          final aircons = settings.aircons;
+          if (aircons.isEmpty) {
+            return const Center(
+              child: Text('No aircon yet. Tap + to add one.'),
+            );
+          }
+          return ListView(
+            children: [
+              for (final aircon in aircons)
+                ListTile(
+                  title: Text(aircon.name),
+                  subtitle: Text(aircon.host),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _edit(context, aircon),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Form to add a new aircon, or edit an existing one when [aircon] is set.
+class AirconEditPage extends StatefulWidget {
+  final AppSettings settings;
+  final Aircon? aircon;
+
+  const AirconEditPage({super.key, required this.settings, this.aircon});
+
+  @override
+  State<AirconEditPage> createState() => _AirconEditPageState();
+}
+
+class _AirconEditPageState extends State<AirconEditPage> {
+  final _formKey = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.aircon?.name);
+  late final _host = TextEditingController(text: widget.aircon?.host);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _host.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    await widget.settings.saveAircon(
+      Aircon(
+        // New aircons get a unique id; edited ones keep theirs.
+        id:
+            widget.aircon?.id ??
+            DateTime.now().microsecondsSinceEpoch.toString(),
+        name: _name.text.trim(),
+        host: _host.text.trim(),
+      ),
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _delete() async {
+    await widget.settings.deleteAircon(widget.aircon!.id);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  String? _required(String? value) =>
+      (value == null || value.trim().isEmpty) ? 'Required' : null;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.aircon == null ? 'Add aircon' : 'Edit aircon'),
+        actions: [
+          if (widget.aircon != null)
+            IconButton(
+              icon: const Icon(Icons.delete),
+              tooltip: 'Delete',
+              onPressed: _delete,
+            ),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Name'),
+              textInputAction: TextInputAction.next,
+              validator: _required,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _host,
+              decoration: const InputDecoration(
+                labelText: 'IP address',
+                hintText: '192.168.1.15',
+              ),
+              keyboardType: TextInputType.url,
+              validator: _required,
+              onFieldSubmitted: (_) => _save(),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _save, child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+  }
+}
