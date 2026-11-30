@@ -3,17 +3,37 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'daikin_api.dart';
+import 'settings.dart';
 
-void main() {
-  runApp(const MainApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final settings = await AppSettings.load();
+  runApp(MainApp(settings: settings));
 }
 
 class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+  final AppSettings settings;
+
+  const MainApp({super.key, required this.settings});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: ControlInfoPage());
+    // Rebuilds the app when a setting changes (e.g. the theme).
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => MaterialApp(
+        theme: ThemeData(
+          colorSchemeSeed: settings.colorSeed.color,
+          brightness: Brightness.light,
+        ),
+        darkTheme: ThemeData(
+          colorSchemeSeed: settings.colorSeed.color,
+          brightness: Brightness.dark,
+        ),
+        themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
+        home: ControlInfoPage(settings: settings),
+      ),
+    );
   }
 }
 
@@ -24,7 +44,9 @@ const double roomTempOffset = 4;
 const List<String> airconHosts = ['192.168.1.15', '192.168.1.16'];
 
 class ControlInfoPage extends StatefulWidget {
-  const ControlInfoPage({super.key});
+  final AppSettings settings;
+
+  const ControlInfoPage({super.key, required this.settings});
 
   @override
   State<ControlInfoPage> createState() => _ControlInfoPageState();
@@ -41,6 +63,15 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
     setState(() => _reloading = true);
     await _reload.reloadAll();
     if (mounted) setState(() => _reloading = false);
+  }
+
+  /// Opens the fullscreen settings menu over this page.
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SettingsPage(settings: widget.settings),
+      ),
+    );
   }
 
   @override
@@ -67,22 +98,43 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
       ),
       body: Center(
         child: SingleChildScrollView(
-          child: Wrap(
-            spacing: 48,
-            runSpacing: 32,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final host in airconHosts)
-                // Thin rounded frame around each aircon.
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: AirconPanel(host: host, reload: _reload),
+              Center(
+                child: Wrap(
+                  spacing: 48,
+                  runSpacing: 32,
+                  children: [
+                    for (final host in airconHosts)
+                      // Thin rounded frame around each aircon.
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: AirconPanel(host: host, reload: _reload),
+                      ),
+                  ],
                 ),
+              ),
+
+              // Settings button, below the aircons: it scrolls with them.
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: IconButton(
+                    icon: const Icon(Icons.settings),
+                    tooltip: 'Settings',
+                    onPressed: _openSettings,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
