@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 /// Control info returned by `/aircon/get_control_info`.
 class ControlInfo {
   final String power;
@@ -170,19 +172,28 @@ class DaikinApi {
       newTemp = null;
     }
 
-    // Send the new settings.
     // The API rejects the request unless stemp, pow, mode and shum are all
-    // set, so they are always sent. f_dir is optional: only sent if given.
-    await _get('/aircon/set_control_info', {
+    // set. A missing or empty value would be sent as an empty parameter and
+    // could power the aircon off or reset a setting, so fail instead.
+    for (final key in const ['pow', 'mode', 'stemp', 'shum']) {
+      if ((current[key] ?? '').isEmpty) {
+        throw _ApiException('Missing "$key" in get_control_info response');
+      }
+    }
+
+    // Send back the mandatory settings read, except the ones being changed.
+    // f_dir is optional: only sent if given.
+    final settings = {
       'stemp': newTemp != null
           // The aircon only accepts 0.5 degree steps, formatted like "23.5".
           ? ((newTemp * 2).round() / 2).toStringAsFixed(1)
-          : current['stemp'] ?? '',
-      'pow': power ?? current['pow'] ?? '',
-      'mode': mode ?? current['mode'] ?? '',
-      'shum': current['shum'] ?? '',
+          : current['stemp']!,
+      'pow': power ?? current['pow']!,
+      'mode': mode ?? current['mode']!,
+      'shum': current['shum']!,
       'f_dir': ?fanDir,
-    });
+    };
+    await _get('/aircon/set_control_info', settings);
   }
 
   /// Performs a GET request and parses the `key=value,key=value` response.
@@ -198,6 +209,7 @@ class DaikinApi {
       try {
         return await _getOnce(path, query);
       } on Exception catch (e) {
+        debugPrint('[daikin $host] $path attempt $attempt failed: $e');
         final transient =
             e is SocketException ||
             e is TimeoutException ||
@@ -212,7 +224,9 @@ class DaikinApi {
     String path,
     Map<String, String>? query,
   ) async {
-    final request = await _client.getUrl(Uri.http(host, path, query));
+    final uri = Uri.http(host, path, query);
+    debugPrint('[daikin $host] -> GET $uri');
+    final request = await _client.getUrl(uri);
     // The adapter doesn't support keep-alive reliably; reusing a socket it
     // has already closed causes "Connection closed before full header".
     request.persistentConnection = false;
@@ -221,6 +235,7 @@ class DaikinApi {
     request.headers.set('Host', host, preserveHeaderCase: true);
     final response = await request.close().timeout(timeout);
     final body = await response.transform(utf8.decoder).join().timeout(timeout);
+    debugPrint('[daikin $host] <- ${response.statusCode} $body');
     if (response.statusCode != HttpStatus.ok) {
       throw _ApiException('HTTP ${response.statusCode} for $path');
     }
