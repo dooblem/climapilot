@@ -53,16 +53,15 @@ class ControlInfoPage extends StatefulWidget {
 }
 
 class _ControlInfoPageState extends State<ControlInfoPage> {
-  // Lets the app bar button reload every AirconPanel.
+  // Used to reload every AirconPanel at once.
   final _reload = ReloadController();
 
-  // True while the panels are being reloaded: the button shows a loader.
-  bool _reloading = false;
+  @override
+  void initState() {
+    super.initState();
 
-  Future<void> _reloadAll() async {
-    setState(() => _reloading = true);
-    await _reload.reloadAll();
-    if (mounted) setState(() => _reloading = false);
+    // Reload all the panels at application start, once they are registered.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reload.reloadAll());
   }
 
   /// Opens the fullscreen settings menu over this page.
@@ -77,25 +76,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Daikin'),
-        actions: [
-          if (_reloading)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: SizedBox.square(
-                dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 3),
-              ),
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              tooltip: 'Reload',
-              onPressed: _reloadAll,
-            ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Daikin')),
       body: Center(
         child: SingleChildScrollView(
           child: Column(
@@ -180,7 +161,6 @@ class _AirconPanelState extends State<AirconPanel> {
   void initState() {
     super.initState();
     widget.reload.add(_reload);
-    _reload();
   }
 
   @override
@@ -191,9 +171,16 @@ class _AirconPanelState extends State<AirconPanel> {
     super.dispose();
   }
 
-  /// Reloads everything (app start, Reload button, after a command).
+  // True while this aircon is being reloaded: the reload button shows a
+  // loader.
+  bool _reloading = false;
+
+  /// Reloads everything (reload button, reload all, after a command).
   Future<void> _reload() async {
+    if (_reloading) return;
+    setState(() => _reloading = true);
     await Future.wait([_reloadControl(), _reloadMonitor()]);
+    if (mounted) setState(() => _reloading = false);
   }
 
   Future<void> _reloadControl() async {
@@ -303,12 +290,43 @@ class _AirconPanelState extends State<AirconPanel> {
 
   @override
   Widget build(BuildContext context) {
+    // Reload button on the top right of the panel, replaced by a loader
+    // while reloading.
+    final reloadButton = _reloading
+        ? const SizedBox.square(
+            dimension: 48,
+            child: Center(
+              child: SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+            ),
+          )
+        : IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Reload',
+            onPressed: _reload,
+          );
+
+    return Stack(
+      children: [
+        // Right padding keeps the content clear of the reload button.
+        Padding(
+          padding: const EdgeInsets.only(right: 48),
+          child: _buildContent(context),
+        ),
+        Positioned(top: 0, right: 0, child: reloadButton),
+      ],
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final info = _info;
     if (_infoError != null) {
       return Text('${widget.host}\nError: $_infoError');
     }
     if (info == null) {
-      return const CircularProgressIndicator();
+      return Text(widget.host, style: Theme.of(context).textTheme.titleMedium);
     }
 
     // The temp can't be changed while a change is in progress, or
