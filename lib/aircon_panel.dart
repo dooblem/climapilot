@@ -108,8 +108,12 @@ class _AirconPanelState extends State<AirconPanel> {
 
     _lastReload = DateTime.now();
     setState(() => _reloading = true);
-    await Future.wait([_reloadControl(), _reloadMonitor()]);
-    if (mounted) setState(() => _reloading = false);
+    try {
+      await Future.wait([_reloadControl(), _reloadMonitor()]);
+    } finally {
+      // Always stop the loader, even if a reload step throws
+      if (mounted) setState(() => _reloading = false);
+    }
   }
 
   Future<void> _reloadControl() async {
@@ -123,7 +127,15 @@ class _AirconPanelState extends State<AirconPanel> {
         _shownTemp = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _infoError = e);
+      // Also drop the unconfirmed values, so they are never kept after a
+      // failed refresh.
+      if (mounted) {
+        setState(() {
+          _infoError = e;
+          _shownPower = null;
+          _shownTemp = null;
+        });
+      }
     }
   }
 
