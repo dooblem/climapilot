@@ -90,12 +90,42 @@ class _AirconEditPageState extends State<AirconEditPage> {
   }
 
   Future<void> _delete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete aircon?'),
+        content: Text('"${widget.aircon!.name}" will be removed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
     await widget.settings.deleteAircon(widget.aircon!.id);
     if (mounted) Navigator.of(context).pop();
   }
 
   String? _required(String? value) =>
       (value == null || value.trim().isEmpty) ? 'Required' : null;
+
+  /// Four dot-separated numbers, each from 0 to 255.
+  static final _ipv4 = RegExp(
+    r'^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$',
+  );
+
+  String? _validateHost(String? value) {
+    final required = _required(value);
+    if (required != null) return required;
+    return _ipv4.hasMatch(value!.trim()) ? null : 'Invalid IP address';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,10 +157,10 @@ class _AirconEditPageState extends State<AirconEditPage> {
               controller: _host,
               decoration: const InputDecoration(
                 labelText: 'IP address',
-                hintText: '192.168.1.15',
+                hintText: '192.168.x.x',
               ),
               keyboardType: TextInputType.url,
-              validator: _required,
+              validator: _validateHost,
               onFieldSubmitted: (_) => _save(),
             ),
             const SizedBox(height: 24),
