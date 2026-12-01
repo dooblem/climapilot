@@ -91,8 +91,6 @@ class MonitorData {
 
 /// Client for the Daikin local REST API.
 class DaikinApi {
-  // TODO: make the IP address configurable.
-  static const String defaultHost = '192.168.1.15';
   static const Duration timeout = Duration(seconds: 5);
   static const int maxAttempts = 2;
   static const Duration retryDelay = Duration(milliseconds: 500);
@@ -100,7 +98,7 @@ class DaikinApi {
   final String host;
   final HttpClient _client = HttpClient()..connectionTimeout = timeout;
 
-  DaikinApi({this.host = defaultHost});
+  DaikinApi({required this.host});
 
   Future<ControlInfo> getControlInfo() async {
     final values = await _get('/aircon/get_control_info');
