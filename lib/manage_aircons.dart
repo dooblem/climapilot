@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'settings.dart';
+import 'aircon.dart';
+import 'app_settings.dart';
 
 /// Lists the configured aircons, with a button to add a new one.
 class ManageAirconsPage extends StatelessWidget {

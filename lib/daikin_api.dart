@@ -18,6 +18,7 @@ class ControlInfo {
 }
 
 /// Sensor info returned by `/aircon/get_sensor_info`.
+/// Not used for now
 class SensorInfo {
   /// Inside (unit) temperature, `htemp`.
   final String insideTemp;
