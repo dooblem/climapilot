@@ -7,7 +7,7 @@ import 'aircon.dart';
 
 /// Seed colors offered for the app's color theme.
 enum ColorSeed {
-  baseColor('M3 Baseline', Color(0xff6750a4)),
+  baseline('M3 Baseline', Color(0xff6750a4)),
   indigo('Indigo', Colors.indigo),
   blue('Blue', Colors.blue),
   teal('Teal', Colors.teal),
@@ -49,7 +49,7 @@ class AppSettings extends ChangeNotifier {
     final name = _prefs.getString(_colorSeedKey);
     return ColorSeed.values.firstWhere(
       (seed) => seed.name == name,
-      orElse: () => ColorSeed.baseColor,
+      orElse: () => ColorSeed.baseline,
     );
   }
 

@@ -21,6 +21,7 @@ class MainApp extends StatelessWidget {
   /// Theme built from the configured color seed, for the given brightness.
   ThemeData _theme(Brightness brightness) {
     return ThemeData(
+      useMaterial3: true,
       colorSchemeSeed: settings.colorSeed.color,
       brightness: brightness,
     );
