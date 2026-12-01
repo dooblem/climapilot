@@ -89,8 +89,9 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
 
   void _startAutoReload() {
     _autoReloadTimer?.cancel();
+    // Forced: the periodic reload must not depend on the last reload time.
     _autoReloadTimer = Timer.periodic(autoReloadPeriod, (_) {
-      _reload.reloadAll();
+      _reload.reloadAll(force: true);
     });
   }
 

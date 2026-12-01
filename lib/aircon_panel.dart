@@ -9,10 +9,9 @@ import 'daikin_api.dart';
 const double roomTempOffset = 4;
 
 /// A non-forced reload is ignored if the previous one is more recent than
-/// this. Slightly shorter than the period of the automatic reload, otherwise
-/// the periodic reload would often be ignored: it fires just under one period
-/// after the last one.
-const Duration minReloadInterval = Duration(seconds: 25);
+/// this. Protects the aircon from being polled too often when the OS sends
+/// many resume events. Only user actions (force) may reload sooner.
+const Duration minReloadInterval = Duration(seconds: 30);
 
 /// A panel's reload function. Unless [force] is true, the reload is ignored
 /// if the panel was reloaded less than [minReloadInterval] ago.
