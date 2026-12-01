@@ -18,20 +18,22 @@ class MainApp extends StatelessWidget {
 
   const MainApp({super.key, required this.settings});
 
+  /// Theme built from the configured color seed, for the given brightness.
+  ThemeData _theme(Brightness brightness) {
+    return ThemeData(
+      colorSchemeSeed: settings.colorSeed.color,
+      brightness: brightness,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Rebuilds the app when a setting changes (e.g. the theme).
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => MaterialApp(
-        theme: ThemeData(
-          colorSchemeSeed: settings.colorSeed.color,
-          brightness: Brightness.light,
-        ),
-        darkTheme: ThemeData(
-          colorSchemeSeed: settings.colorSeed.color,
-          brightness: Brightness.dark,
-        ),
+        theme: _theme(Brightness.light),
+        darkTheme: _theme(Brightness.dark),
         themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
         home: ControlInfoPage(settings: settings),
       ),
