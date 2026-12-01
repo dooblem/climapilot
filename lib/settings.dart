@@ -126,11 +126,6 @@ class SettingsPage extends StatelessWidget {
         listenable: settings,
         builder: (context, _) => ListView(
           children: [
-            SwitchListTile(
-              title: const Text('Dark mode'),
-              value: settings.darkMode,
-              onChanged: settings.setDarkMode,
-            ),
 
             ListTile(
               title: const Text('Manage Aircons'),
@@ -141,6 +136,12 @@ class SettingsPage extends StatelessWidget {
                   builder: (_) => ManageAirconsPage(settings: settings),
                 ),
               ),
+            ),
+
+            SwitchListTile(
+              title: const Text('Dark mode'),
+              value: settings.darkMode,
+              onChanged: settings.setDarkMode,
             ),
 
             // Color theme: one round swatch per seed color.
