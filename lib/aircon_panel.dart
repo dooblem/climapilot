@@ -43,6 +43,10 @@ class AirconPanel extends StatefulWidget {
 }
 
 class _AirconPanelState extends State<AirconPanel> {
+  // Range of the slider.
+  static const minTemp = 15.0;
+  static const maxTemp = 30.0;
+
   late final DaikinApi _api = DaikinApi(host: widget.aircon.host);
 
   // Last values read from the aircon. They stay on screen while a reload
@@ -51,6 +55,27 @@ class _AirconPanelState extends State<AirconPanel> {
   Object? _infoError;
   MonitorData? _monitor;
   Object? _monitorError;
+
+  // True while this aircon is being reloaded: the reload button shows a
+  // loader.
+  bool _reloading = false;
+
+  // When the last reload started. null if there was none yet.
+  DateTime? _lastReload;
+
+  // True while a command is being sent: the buttons are disabled.
+  bool _busy = false;
+
+  // Delayed refresh scheduled after a command.
+  Timer? _refreshTimer;
+
+  // Power state shown on screen until the next refresh. null means: show
+  // the value read from the aircon.
+  bool? _shownPower;
+
+  // Set temp chosen with the slider, shown until the next refresh. null
+  // means: show the value read from the aircon.
+  double? _shownTemp;
 
   @override
   void initState() {
@@ -70,13 +95,6 @@ class _AirconPanelState extends State<AirconPanel> {
     _api.close();
     super.dispose();
   }
-
-  // True while this aircon is being reloaded: the reload button shows a
-  // loader.
-  bool _reloading = false;
-
-  // When the last reload started. null if there was none yet.
-  DateTime? _lastReload;
 
   /// Reloads everything (reload button, reload all, after a command).
   /// Unless [force] is true, it is ignored if the last reload is too recent.
@@ -123,24 +141,6 @@ class _AirconPanelState extends State<AirconPanel> {
       if (mounted) setState(() => _monitorError = e);
     }
   }
-
-  // True while a command is being sent: the buttons are disabled.
-  bool _busy = false;
-
-  // Delayed refresh scheduled after a command.
-  Timer? _refreshTimer;
-
-  // Power state shown on screen until the next refresh. null means: show
-  // the value read from the aircon.
-  bool? _shownPower;
-
-  // Set temp chosen with the slider, shown until the next refresh. null
-  // means: show the value read from the aircon.
-  double? _shownTemp;
-
-  // Range of the slider.
-  static const minTemp = 15.0;
-  static const maxTemp = 30.0;
 
   /// Sends a command to the aircon. If the caller already updated the
   /// screen, [restore] undoes that update if the command fails.
