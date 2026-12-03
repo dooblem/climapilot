@@ -13,6 +13,27 @@ const double roomTempOffset = 4;
 /// many resume events. Only user actions (force) may reload sooner.
 const Duration minReloadInterval = Duration(seconds: 30);
 
+/// Icon and name of an aircon `mode` code, or null if the code is unknown.
+/// See mode-info.md. Auto has several codes (0, 1 and 7).
+({IconData icon, String name})? modeDisplay(String? mode) {
+  switch (mode) {
+    case '0':
+    case '1':
+    case '7':
+      return (icon: Icons.auto_mode, name: 'Auto'); // todo replace icon: pretty bad
+    case '2':
+      return (icon: Icons.water_drop, name: 'Dry');
+    case '3':
+      return (icon: Icons.ac_unit, name: 'Cool');
+    case '4':
+      return (icon: Icons.wb_sunny, name: 'Heat');
+    case '6':
+      return (icon: Icons.wind_power, name: 'Fan');
+    default:
+      return null;
+  }
+}
+
 /// A panel's reload function. Unless [force] is true, the reload is ignored
 /// if the panel was reloaded less than [minReloadInterval] ago.
 typedef Reloader = Future<void> Function({bool force});
@@ -263,6 +284,7 @@ class _AirconPanelState extends State<AirconPanel> {
     final canChange = !_busy && double.tryParse(info?.setTemp ?? '') != null;
 
     final isOn = _shownPower ?? info?.power == '1';
+    final mode = modeDisplay(info?.mode);
 
     // Slider position: the value being set, else the aircon's set temp.
     // Clamped, as the aircon's range can differ from the slider's.
@@ -338,7 +360,21 @@ class _AirconPanelState extends State<AirconPanel> {
                           ? null
                           : () => _togglePower(info),
                     ),
-                    Text('mode : ${info?.mode ?? '...'}'),
+
+                    // Mode icon, or the raw value if the mode is unknown.
+                    if (mode != null)
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Tooltip(
+                          message: mode.name,
+                          child: Icon(mode.icon, size: 24),
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(info?.mode ?? '...'),
+                      ),
                   ],
                 ),
               ),
