@@ -131,21 +131,28 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                   runSpacing: 32,
                   children: [
                     for (final aircon in aircons)
-                      // Thin rounded frame around each aircon.
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          border: Border.all(
+                      // Thin rounded frame around each aircon, raised at
+                      // Material 3 elevation level 3 (6dp).
+                      Material(
+                        color: Theme.of(context).colorScheme.onInverseSurface,
+                        elevation: 6,
+                        shadowColor: Theme.of(context).colorScheme.shadow,
+                        surfaceTintColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          side: BorderSide(
                             color: Theme.of(context).colorScheme.outline,
                           ),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: AirconPanel(
-                          // A new key recreates the panel when the host
-                          // changes, so it talks to the new address.
-                          key: ValueKey('${aircon.id}@${aircon.host}'),
-                          aircon: aircon,
-                          reload: _reload,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: AirconPanel(
+                            // A new key recreates the panel when the host
+                            // changes, so it talks to the new address.
+                            key: ValueKey('${aircon.id}@${aircon.host}'),
+                            aircon: aircon,
+                            reload: _reload,
+                          ),
                         ),
                       ),
                   ],
