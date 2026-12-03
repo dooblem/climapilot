@@ -216,8 +216,74 @@ class _AirconPanelState extends State<AirconPanel> {
 
   @override
   Widget build(BuildContext context) {
-    // Reload button on the top right of the panel, replaced by a loader
-    // while reloading.
+    // The widgets are always shown, with the last known values (or
+    // placeholders before the first load). A reload error is displayed over
+    // them.
+    return Stack(
+      alignment: Alignment.center,
+      children: [_buildContent(context), _buildErrorOverlay(context)],
+    );
+  }
+
+  /// The reload error, centered over the panel. Touches go through it, so
+  /// the buttons below stay usable.
+  Widget _buildErrorOverlay(BuildContext context) {
+    final error = _infoError ?? _monitorError;
+    if (error == null) return const SizedBox.shrink();
+
+    final colors = Theme.of(context).colorScheme;
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: colors.errorContainer.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Error: $error',
+              textAlign: TextAlign.center,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colors.onErrorContainer),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    final info = _info;
+
+    // The temp can't be changed while a change is in progress, or
+    // when the aircon reports no numeric set temp (e.g. fan mode, or
+    // nothing loaded yet).
+    final canChange = !_busy && double.tryParse(info?.setTemp ?? '') != null;
+
+    final isOn = _shownPower ?? info?.power == '1';
+
+    // Slider position: the value being set, else the aircon's set temp.
+    // Clamped, as the aircon's range can differ from the slider's.
+    final sliderTemp =
+        (_shownTemp ?? double.tryParse(info?.setTemp ?? '') ?? minTemp).clamp(
+          minTemp,
+          maxTemp,
+        );
+
+    final monitor = _monitor;
+    final rawRoomTemp = monitor?.rawRoomTemp;
+    final String roomTemp;
+    if (monitor == null) {
+      roomTemp = _monitorError == null ? '...' : '--';
+    } else if (rawRoomTemp == null) {
+      roomTemp = '--';
+    } else {
+      roomTemp = (rawRoomTemp - roomTempOffset).toStringAsFixed(1);
+    }
+
+    // Reload button, replaced by a loader while reloading.
     final reloadButton = _reloading
         ? const SizedBox.square(
             dimension: 48,
@@ -234,113 +300,137 @@ class _AirconPanelState extends State<AirconPanel> {
             onPressed: () => _reload(force: true),
           );
 
-    return Stack(
-      children: [
-        _buildContent(context),
-
-        // Overlaid on the top right corner, independently of the content.
-        Positioned(top: 0, right: 0, child: reloadButton),
-      ],
-    );
-  }
-
-  Widget _buildContent(BuildContext context) {
-    final info = _info;
-    if (_infoError != null) {
-      return Text('${widget.aircon.name}\nError: $_infoError');
-    }
-    if (info == null) {
-      return Text(
-        widget.aircon.name,
-        style: Theme.of(context).textTheme.titleMedium,
-      );
-    }
-
-    // The temp can't be changed while a change is in progress, or
-    // when the aircon reports no numeric set temp (e.g. fan mode).
-    final canChange = !_busy && double.tryParse(info.setTemp) != null;
-
-    final isOn = _shownPower ?? info.power == '1';
-
-    // Slider position: the value being set, else the aircon's set temp.
-    // Clamped, as the aircon's range can differ from the slider's.
-    final sliderTemp = (_shownTemp ?? double.tryParse(info.setTemp) ?? minTemp)
-        .clamp(minTemp, maxTemp);
-
-    final monitor = _monitor;
-    final rawRoomTemp = monitor?.rawRoomTemp;
-    final String roomTemp;
-    if (_monitorError != null) {
-      roomTemp = 'error';
-    } else if (monitor == null) {
-      roomTemp = '...';
-    } else if (rawRoomTemp == null) {
-      roomTemp = '--';
-    } else {
-      roomTemp = (rawRoomTemp - roomTempOffset).toStringAsFixed(1);
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          widget.aircon.name,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-
-        // Power button: outlined when off, filled when the aircon is on.
-        IconButton.outlined(
-          isSelected: isOn,
-          icon: const Icon(Icons.power_settings_new),
-          style: isOn
-              ? IconButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                )
-              : null,
-          tooltip: isOn ? 'Power off' : 'Power on',
-          onPressed: _busy ? null : () => _togglePower(info),
-        ),
-        Text('mode : ${info.mode}'),
-        Text('room temp : $roomTemp'),
-        Text('set temp : ${info.setTemp}'),
-        const SizedBox(height: 16),
-
-        // -/+ buttons to change the set temp by 0.5 degree, with a slider
-        // in between.
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton.filled(
-              icon: const Icon(Icons.remove),
-              tooltip: '-0.5°',
-              onPressed: canChange ? () => _changeTemp(-0.5) : null,
-            ),
-            SizedBox(
-              width: 200,
-              child: Slider(
-                value: sliderTemp,
-                min: minTemp,
-                max: maxTemp,
-                divisions: ((maxTemp - minTemp) / 0.5).round(),
-                label: sliderTemp.toStringAsFixed(1),
-                // Only moves the handle on screen. The command is sent once,
-                // when the handle is released.
-                onChanged: canChange
-                    ? (value) => setState(() => _shownTemp = value)
-                    : null,
-                onChangeEnd: canChange ? _setTemp : null,
+    // Fixed width (the width of the -/slider/+ row), so the three cells
+    // above it can share it.
+    return SizedBox(
+      width: 296,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Three cells: the side cells are half as wide as the center one,
+          // which keeps the center cell centered.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Left cell: power and mode.
+              Expanded(
+                flex: 1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Power button: outlined when off, filled when the
+                    // aircon is on.
+                    IconButton.outlined(
+                      isSelected: isOn,
+                      icon: const Icon(Icons.power_settings_new),
+                      style: isOn
+                          ? IconButton.styleFrom(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primary,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimary,
+                            )
+                          : null,
+                      tooltip: isOn ? 'Power off' : 'Power on',
+                      onPressed: _busy || info == null
+                          ? null
+                          : () => _togglePower(info),
+                    ),
+                    Text('mode : ${info?.mode ?? '...'}'),
+                  ],
+                ),
               ),
-            ),
-            IconButton.filled(
-              icon: const Icon(Icons.add),
-              tooltip: '+0.5°',
-              onPressed: canChange ? () => _changeTemp(0.5) : null,
-            ),
-          ],
-        ),
-      ],
+
+              // Center cell: name and temps.
+              Expanded(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      widget.aircon.name,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Room temp: thermometer icon, then the value and unit.
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.thermostat, size: 16),
+                        Text('$roomTemp °C'),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Set temp: big value followed by a small unit. Both are
+                    // in the same text, so they share the same baseline.
+                    Text.rich(
+                      TextSpan(
+                        text: info?.setTemp ?? '...',
+                        style: Theme.of(context).textTheme.headlineLarge
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                        children: [
+                          TextSpan(
+                            text: ' °C',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Right cell: reload.
+              Expanded(
+                flex: 1,
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: reloadButton,
+                ),
+              ),
+            ],
+          ),
+
+          // -/+ buttons to change the set temp by 0.5 degree, with a slider
+          // in between.
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton.filled(
+                icon: const Icon(Icons.remove),
+                tooltip: '-0.5°',
+                onPressed: canChange ? () => _changeTemp(-0.5) : null,
+              ),
+              SizedBox(
+                width: 200,
+                child: Slider(
+                  value: sliderTemp,
+                  min: minTemp,
+                  max: maxTemp,
+                  divisions: ((maxTemp - minTemp) / 0.5).round(),
+                  label: sliderTemp.toStringAsFixed(1),
+                  // Only moves the handle on screen. The command is sent once,
+                  // when the handle is released.
+                  onChanged: canChange
+                      ? (value) => setState(() => _shownTemp = value)
+                      : null,
+                  onChangeEnd: canChange ? _setTemp : null,
+                ),
+              ),
+              IconButton.filled(
+                icon: const Icon(Icons.add),
+                tooltip: '+0.5°',
+                onPressed: canChange ? () => _changeTemp(0.5) : null,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
