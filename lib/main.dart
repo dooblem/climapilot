@@ -118,7 +118,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
 
   Widget _buildPage(BuildContext context, List<Aircon> aircons) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Daikin')),
+      //appBar: AppBar(title: const Text('Daikin')),
       body: Center(
         child: SingleChildScrollView(
           child: Column(
