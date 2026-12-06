@@ -160,7 +160,6 @@ class _AirconPanelState extends State<AirconPanel> {
     }
   }
 
-  /// The monitor data is only used for the room temp.
   Future<void> _reloadMonitor() async {
     try {
       final monitor = await _api.getMonitorData();
@@ -235,6 +234,20 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
+  // A small monitor reading: the value and unit, followed by an icon.
+  Widget _monitorRow(BuildContext context, IconData icon, String value) {
+    final style = Theme.of(context).textTheme.bodySmall;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, style: style),
+        const SizedBox(width: 4),
+        Icon(icon, size: 14),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // The widgets are always shown, with the last known values (or
@@ -305,6 +318,13 @@ class _AirconPanelState extends State<AirconPanel> {
       roomTemp = (rawRoomTemp - roomTempOffset).toStringAsFixed(1);
     }
 
+    String monitorValue(double? value) {
+      if (value == null) {
+        return monitor == null && _monitorError == null ? '...' : '--';
+      }
+      return value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1);
+    }
+
     // Reload button, replaced by a loader while reloading.
     final reloadButton = _reloading
         ? const SizedBox.square(
@@ -331,105 +351,141 @@ class _AirconPanelState extends State<AirconPanel> {
         children: [
           // Three cells: the side cells are half as wide as the center one,
           // which keeps the center cell centered.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Left cell: power and mode.
-              Expanded(
-                flex: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Power button: outlined when off, filled when the
-                    // aircon is on.
-                    IconButton.outlined(
-                      isSelected: isOn,
-                      icon: const Icon(Icons.power_settings_new),
-                      style: isOn
-                          ? IconButton.styleFrom(
-                              backgroundColor: Theme.of(context)
-                                  .colorScheme
-                                  .primary,
-                              foregroundColor: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimary,
-                            )
-                          : null,
-                      tooltip: isOn ? 'Power off' : 'Power on',
-                      onPressed: _busy || info == null
-                          ? null
-                          : () => _togglePower(info),
-                    ),
-
-                    // Mode icon, or the raw value if the mode is unknown.
-                    if (mode != null)
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Tooltip(
-                          message: mode.name,
-                          child: Icon(mode.icon, size: 24),
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(info?.mode ?? '...'),
+          // IntrinsicHeight gives the cells the height of the tallest one, so
+          // the right cell can center its readings vertically.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Left cell: power and mode.
+                Expanded(
+                  flex: 1,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Power button: outlined when off, filled when the
+                      // aircon is on.
+                      IconButton.outlined(
+                        isSelected: isOn,
+                        icon: const Icon(Icons.power_settings_new),
+                        style: isOn
+                            ? IconButton.styleFrom(
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimary,
+                              )
+                            : null,
+                        tooltip: isOn ? 'Power off' : 'Power on',
+                        onPressed: _busy || info == null
+                            ? null
+                            : () => _togglePower(info),
                       ),
-                  ],
-                ),
-              ),
 
-              // Center cell: name and temps.
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      widget.aircon.name,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Room temp: thermometer icon, then the value and unit.
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.thermostat, size: 16),
-                        Text('$roomTemp °C'),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Set temp: big value followed by a small unit. Both are
-                    // in the same text, so they share the same baseline.
-                    Text.rich(
-                      TextSpan(
-                        text: info?.setTemp ?? '...',
-                        style: Theme.of(context).textTheme.headlineLarge
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                        children: [
-                          TextSpan(
-                            text: ' °C',
-                            style: Theme.of(context).textTheme.bodyMedium,
+                      // Mode icon, or the raw value if the mode is unknown.
+                      if (mode != null)
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Tooltip(
+                            message: mode.name,
+                            child: Icon(mode.icon, size: 24),
                           ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(info?.mode ?? '...'),
+                        ),
+                    ],
+                  ),
+                ),
+
+                // Center cell: name and temps.
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        widget.aircon.name,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Room temp: thermometer icon, then the value and unit.
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.thermostat, size: 16),
+                          Text('$roomTemp °C'),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
+                      const SizedBox(height: 16),
 
-              // Right cell: reload.
-              Expanded(
-                flex: 1,
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: reloadButton,
+                      // Set temp: big value followed by a small unit. Both are
+                      // in the same text, so they share the same baseline.
+                      Text.rich(
+                        TextSpan(
+                          text: info?.setTemp ?? '...',
+                          style: Theme.of(context).textTheme.headlineLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                          children: [
+                            TextSpan(
+                              text: ' °C',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+
+                // Right cell: reload and monitor readings.
+                Expanded(
+                  flex: 1,
+                  child: Column(
+                    children: [
+                      // Reload button, top right.
+                      Align(alignment: Alignment.topRight, child: reloadButton),
+
+                      // Readings, right-aligned and vertically centered in the
+                      // space below the reload button.
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              // Each reading: value and unit, then the icon.
+                              _monitorRow(
+                                context,
+                                Icons.chalet,
+                                '${monitorValue(monitor?.outsideTemp)} °C',
+                              ),
+                              _monitorRow(
+                                context,
+                                Icons.heat_pump,
+                                '${monitorValue(monitor?.compressorFreq)} Hz',
+                              ),
+                              _monitorRow(
+                                context,
+                                Icons.reorder,
+                                '${monitorValue(monitor?.heatExchangerTemp)} °C',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
 
           // -/+ buttons to change the set temp by 0.5 degree, with a slider
