@@ -27,6 +27,10 @@ class AppSettings extends ChangeNotifier {
   static const _darkModeKey = 'darkMode';
   static const _colorSeedKey = 'colorSeed';
   static const _airconsKey = 'aircons';
+  static const _showRoomTempKey = 'showRoomTemp';
+  static const _showOutdoorTempKey = 'showOutdoorTemp';
+  static const _showCompressorFreqKey = 'showCompressorFreq';
+  static const _showHeatExchangerTempKey = 'showHeatExchangerTemp';
 
   final SharedPreferences _prefs;
 
@@ -41,6 +45,37 @@ class AppSettings extends ChangeNotifier {
 
   Future<void> setDarkMode(bool value) async {
     await _prefs.setBool(_darkModeKey, value);
+    notifyListeners();
+  }
+
+  // Which monitor readings are shown on each aircon panel.
+  bool get showRoomTemp => _prefs.getBool(_showRoomTempKey) ?? true;
+
+  Future<void> setShowRoomTemp(bool value) async {
+    await _prefs.setBool(_showRoomTempKey, value);
+    notifyListeners();
+  }
+
+  bool get showOutdoorTemp => _prefs.getBool(_showOutdoorTempKey) ?? true;
+
+  Future<void> setShowOutdoorTemp(bool value) async {
+    await _prefs.setBool(_showOutdoorTempKey, value);
+    notifyListeners();
+  }
+
+  bool get showCompressorFreq =>
+      _prefs.getBool(_showCompressorFreqKey) ?? false;
+
+  Future<void> setShowCompressorFreq(bool value) async {
+    await _prefs.setBool(_showCompressorFreqKey, value);
+    notifyListeners();
+  }
+
+  bool get showHeatExchangerTemp =>
+      _prefs.getBool(_showHeatExchangerTempKey) ?? false;
+
+  Future<void> setShowHeatExchangerTemp(bool value) async {
+    await _prefs.setBool(_showHeatExchangerTempKey, value);
     notifyListeners();
   }
 

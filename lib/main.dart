@@ -151,6 +151,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                             // changes, so it talks to the new address.
                             key: ValueKey('${aircon.id}@${aircon.host}'),
                             aircon: aircon,
+                            settings: widget.settings,
                             reload: _reload,
                           ),
                         ),

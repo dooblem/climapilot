@@ -17,7 +17,6 @@ class SettingsPage extends StatelessWidget {
         listenable: settings,
         builder: (context, _) => ListView(
           children: [
-
             ListTile(
               title: const Text('Manage Aircons'),
               leading: const Icon(Icons.ac_unit),
@@ -27,6 +26,30 @@ class SettingsPage extends StatelessWidget {
                   builder: (_) => ManageAirconsPage(settings: settings),
                 ),
               ),
+            ),
+
+            SwitchListTile(
+              title: const Text('Show room temperature'),
+              value: settings.showRoomTemp,
+              onChanged: settings.setShowRoomTemp,
+            ),
+
+            SwitchListTile(
+              title: const Text('Show outdoor temperature'),
+              value: settings.showOutdoorTemp,
+              onChanged: settings.setShowOutdoorTemp,
+            ),
+
+            SwitchListTile(
+              title: const Text('Show compressor frequency'),
+              value: settings.showCompressorFreq,
+              onChanged: settings.setShowCompressorFreq,
+            ),
+
+            SwitchListTile(
+              title: const Text('Show heat exchanger temperature'),
+              value: settings.showHeatExchangerTemp,
+              onChanged: settings.setShowHeatExchangerTemp,
             ),
 
             SwitchListTile(

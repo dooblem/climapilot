@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'aircon.dart';
+import 'app_settings.dart';
 import 'daikin_api.dart';
 
 /// Offset subtracted from the monitor's raw room temp to get the room temp.
@@ -20,7 +21,10 @@ const Duration minReloadInterval = Duration(seconds: 30);
     case '0':
     case '1':
     case '7':
-      return (icon: Icons.auto_mode, name: 'Auto'); // todo replace icon: pretty bad
+      return (
+        icon: Icons.auto_mode,
+        name: 'Auto',
+      ); // todo replace icon: pretty bad
     case '2':
       return (icon: Icons.water_drop, name: 'Dry');
     case '3':
@@ -54,9 +58,15 @@ class ReloadController {
 /// Shows and controls one aircon.
 class AirconPanel extends StatefulWidget {
   final Aircon aircon;
+  final AppSettings settings;
   final ReloadController reload;
 
-  const AirconPanel({super.key, required this.aircon, required this.reload});
+  const AirconPanel({
+    super.key,
+    required this.aircon,
+    required this.settings,
+    required this.reload,
+  });
 
   @override
   State<AirconPanel> createState() => _AirconPanelState();
@@ -416,14 +426,16 @@ class _AirconPanelState extends State<AirconPanel> {
                       const SizedBox(height: 16),
 
                       // Room temp: thermometer icon, then the value and unit.
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.thermostat, size: 16),
-                          Text('$roomTemp °C'),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
+                      if (widget.settings.showRoomTemp) ...[
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.thermostat, size: 16),
+                            Text('$roomTemp °C'),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       // Set temp: big value followed by a small unit. Both are
                       // in the same text, so they share the same baseline.
@@ -462,21 +474,24 @@ class _AirconPanelState extends State<AirconPanel> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               // Each reading: value and unit, then the icon.
-                              _monitorRow(
-                                context,
-                                Icons.chalet,
-                                '${monitorValue(monitor?.outsideTemp)} °C',
-                              ),
-                              _monitorRow(
-                                context,
-                                Icons.heat_pump,
-                                '${monitorValue(monitor?.compressorFreq)} Hz',
-                              ),
-                              _monitorRow(
-                                context,
-                                Icons.reorder,
-                                '${monitorValue(monitor?.heatExchangerTemp)} °C',
-                              ),
+                              if (widget.settings.showOutdoorTemp)
+                                _monitorRow(
+                                  context,
+                                  Icons.chalet,
+                                  '${monitorValue(monitor?.outsideTemp)} °C',
+                                ),
+                              if (widget.settings.showCompressorFreq)
+                                _monitorRow(
+                                  context,
+                                  Icons.heat_pump,
+                                  '${monitorValue(monitor?.compressorFreq)} Hz',
+                                ),
+                              if (widget.settings.showHeatExchangerTemp)
+                                _monitorRow(
+                                  context,
+                                  Icons.reorder,
+                                  '${monitorValue(monitor?.heatExchangerTemp)} °C',
+                                ),
                             ],
                           ),
                         ),
