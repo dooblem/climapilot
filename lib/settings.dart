@@ -29,25 +29,25 @@ class SettingsPage extends StatelessWidget {
             ),
 
             SwitchListTile(
-              title: const Text('Show room temperature'),
+              title: const Text('Show Room Temperature'),
               value: settings.showRoomTemp,
               onChanged: settings.setShowRoomTemp,
             ),
 
             SwitchListTile(
-              title: const Text('Show outdoor temperature'),
+              title: const Text('Show Outdoor Temperature'),
               value: settings.showOutdoorTemp,
               onChanged: settings.setShowOutdoorTemp,
             ),
 
             SwitchListTile(
-              title: const Text('Show compressor frequency'),
+              title: const Text('Show Compressor Frequency'),
               value: settings.showCompressorFreq,
               onChanged: settings.setShowCompressorFreq,
             ),
 
             SwitchListTile(
-              title: const Text('Show heat exchanger temperature'),
+              title: const Text('Show Heat Exchanger Temp'),
               value: settings.showHeatExchangerTemp,
               onChanged: settings.setShowHeatExchangerTemp,
             ),
