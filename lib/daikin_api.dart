@@ -17,6 +17,7 @@ class ControlInfo {
   });
 }
 
+/*
 /// Sensor info returned by `/aircon/get_sensor_info`.
 /// Not used for now
 class SensorInfo {
@@ -43,6 +44,7 @@ class SensorInfo {
     required this.compressorFreq,
   });
 }
+*/
 
 /// Monitor data returned by `/aircon/get_monitordata`.
 ///
@@ -110,6 +112,7 @@ class DaikinApi {
     );
   }
 
+  /*
   Future<SensorInfo> getSensorInfo() async {
     final values = await _get('/aircon/get_sensor_info');
     return SensorInfo(
@@ -120,6 +123,7 @@ class DaikinApi {
       compressorFreq: values['cmpfreq'] ?? '',
     );
   }
+  */
 
   Future<MonitorData> getMonitorData() async {
     final values = await _get('/aircon/get_monitordata');
