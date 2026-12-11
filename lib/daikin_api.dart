@@ -78,7 +78,8 @@ class MonitorData {
   /// Outside temperature, `otmp`.
   final double? outsideTemp;
 
-  /// Compressor frequency, `cmpfrq`.
+  /// Compressor frequency, `cmpfrq`. Not divided by 10, unlike other
+  /// measurements.
   final double? compressorFreq;
 
   /// Power, `pow`. Not scaled: it is a code, not a measurement.
@@ -144,7 +145,8 @@ class DaikinApi {
       targetTemp: decodeMonitorValue(values['trtmp']),
       heatExchangerTemp: decodeMonitorValue(values['hetmp']),
       outsideTemp: decodeMonitorValue(values['otmp']),
-      compressorFreq: decodeMonitorValue(values['cmpfrq']),
+      // Special case: the compressor frequency is not divided by 10.
+      compressorFreq: decodeMonitorInt(values['cmpfrq'])?.toDouble(),
       power: decodeMonitorInt(values['pow']),
       mode: decodeMonitorInt(values['mode']),
     );
