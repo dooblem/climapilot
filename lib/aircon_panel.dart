@@ -38,6 +38,9 @@ const Duration minReloadInterval = Duration(seconds: 30);
   }
 }
 
+/// Mode codes the user can select, in display order: dry, cool, heat, fan.
+const selectableModes = ['4', '3', '6', '2'];
+
 /// A panel's reload function. Unless [force] is true, the reload is ignored
 /// if the panel was reloaded less than [minReloadInterval] ago.
 typedef Reloader = Future<void> Function({bool force});
@@ -107,6 +110,13 @@ class _AirconPanelState extends State<AirconPanel> {
   // means: show the value read from the aircon.
   double? _shownTemp;
 
+  // Mode chosen by the user, shown until the next refresh. null means: show
+  // the value read from the aircon.
+  String? _shownMode;
+
+  // Opens and closes the popup row of selectable modes.
+  final _modeMenu = MenuController();
+
   @override
   void initState() {
     super.initState();
@@ -156,6 +166,7 @@ class _AirconPanelState extends State<AirconPanel> {
         _infoError = null;
         _shownPower = null;
         _shownTemp = null;
+        _shownMode = null;
       });
     } catch (e) {
       // Also drop the unconfirmed values, so they are never kept after a
@@ -165,6 +176,7 @@ class _AirconPanelState extends State<AirconPanel> {
           _infoError = e;
           _shownPower = null;
           _shownTemp = null;
+          _shownMode = null;
         });
       }
     }
@@ -244,6 +256,19 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
+  /// Called when a mode is picked in the mode row: switches the aircon to
+  /// [mode]. The row closes itself when a button is pressed.
+  Future<void> _setMode(String mode) async {
+    if (_busy) return;
+    final previousMode = _shownMode;
+
+    setState(() => _shownMode = mode);
+    await _send(
+      () => _api.setControl(mode: mode),
+      restore: () => _shownMode = previousMode,
+    );
+  }
+
   // A small monitor reading: the value and unit, followed by an icon.
   Widget _monitorRow(BuildContext context, IconData icon, String value) {
     final style = Theme.of(context).textTheme.bodySmall;
@@ -254,6 +279,27 @@ class _AirconPanelState extends State<AirconPanel> {
         Text(value, style: style),
         const SizedBox(width: 4),
         Icon(icon, size: 14),
+      ],
+    );
+  }
+
+  /// The selectable modes, in a line, except the current one.
+  Widget _buildModeRow(String? currentMode) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final code in selectableModes)
+          if (code != currentMode)
+            IconButton(
+              icon: Icon(modeDisplay(code)!.icon),
+              tooltip: modeDisplay(code)!.name,
+              onPressed: _busy
+                  ? null
+                  : () {
+                      _modeMenu.close();
+                      _setMode(code);
+                    },
+            ),
       ],
     );
   }
@@ -307,7 +353,8 @@ class _AirconPanelState extends State<AirconPanel> {
     final canChange = !_busy && double.tryParse(info?.setTemp ?? '') != null;
 
     final isOn = _shownPower ?? info?.power == '1';
-    final mode = modeDisplay(info?.mode);
+    final currentMode = _shownMode ?? info?.mode;
+    final mode = modeDisplay(currentMode);
 
     // Slider position: the value being set, else the aircon's set temp.
     // Clamped, as the aircon's range can differ from the slider's.
@@ -394,20 +441,29 @@ class _AirconPanelState extends State<AirconPanel> {
                             : () => _togglePower(info),
                       ),
 
-                      // Mode icon, or the raw value if the mode is unknown.
-                      if (mode != null)
-                        Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Tooltip(
-                            message: mode.name,
-                            child: Icon(mode.icon, size: 24),
-                          ),
-                        )
-                      else
-                        Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Text(info?.mode ?? '...'),
+                      // Mode button, or the raw value if the mode is unknown.
+                      // Tapping it opens the mode row, shown over the other
+                      // widgets right of the button. A tap anywhere else
+                      // closes it.
+                      MenuAnchor(
+                        controller: _modeMenu,
+                        alignmentOffset: const Offset(48, -48),
+                        style: const MenuStyle(
+                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
                         ),
+                        menuChildren: [_buildModeRow(currentMode)],
+                        child: IconButton(
+                          icon: mode != null
+                              ? Icon(mode.icon, size: 24)
+                              : Text(currentMode ?? '...'),
+                          tooltip: mode?.name ?? 'Mode',
+                          onPressed: _busy || info == null
+                              ? null
+                              : () => _modeMenu.isOpen
+                                    ? _modeMenu.close()
+                                    : _modeMenu.open(),
+                        ),
+                      ),
                     ],
                   ),
                 ),
