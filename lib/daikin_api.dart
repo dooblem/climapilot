@@ -10,10 +10,18 @@ class ControlInfo {
   final String mode;
   final String setTemp;
 
+  /// Fan direction, `f_dir`.
+  final String fanDir;
+
+  /// Fan rate, `f_rate`.
+  final String fanRate;
+
   const ControlInfo({
     required this.power,
     required this.mode,
     required this.setTemp,
+    required this.fanDir,
+    required this.fanRate,
   });
 }
 
@@ -109,6 +117,8 @@ class DaikinApi {
       power: values['pow'] ?? '',
       mode: values['mode'] ?? '',
       setTemp: values['stemp'] ?? '',
+      fanDir: values['f_dir'] ?? '',
+      fanRate: values['f_rate'] ?? '',
     );
   }
 
