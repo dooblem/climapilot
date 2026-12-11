@@ -149,7 +149,10 @@ class DaikinApi {
   /// - [setTempDelta]: change applied to the aircon's current target
   ///   temperature (e.g. `0.5` or `-0.5`). Ignored if [setTemp] is given.
   /// - [power]: `'1'` on, `'0'` off.
-  /// - [mode]: operating mode (e.g. `'3'` cool).
+  /// - [mode]: operating mode (e.g. `'3'` cool). When the mode changes and
+  ///   neither [setTemp] nor [setTempDelta] is given, the target temperature
+  ///   becomes the one last used in that new mode (`dtN`), if the aircon
+  ///   returns it.
   /// - [fanDir]: fan direction (`f_dir`).
   Future<void> setControl({
     double? setTemp,
@@ -171,6 +174,9 @@ class DaikinApi {
         throw const _ApiException('No numeric target temperature to change');
       }
       newTemp = currentTemp + setTempDelta;
+    } else if (mode != null && mode != current['mode']) {
+      // Mode change: use the temperature last used in the new mode, if any.
+      newTemp = double.tryParse(current['dt$mode'] ?? '');
     } else {
       newTemp = null;
     }
