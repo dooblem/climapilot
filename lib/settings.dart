@@ -53,6 +53,12 @@ class SettingsPage extends StatelessWidget {
             ),
 
             SwitchListTile(
+              title: const Text('Show Fan Speed'),
+              value: settings.showFanSpeed,
+              onChanged: settings.setShowFanSpeed,
+            ),
+
+            SwitchListTile(
               title: const Text('Dark mode'),
               value: settings.darkMode,
               onChanged: settings.setDarkMode,

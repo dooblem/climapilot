@@ -139,7 +139,7 @@ class DaikinApi {
   Future<MonitorData> getMonitorData() async {
     final values = await _get('/aircon/get_monitordata');
     return MonitorData(
-      fan: decodeMonitorValue(values['fan']),
+      fan: decodeMonitorInt(values['fan'])?.toDouble(),
       fanAngle: decodeMonitorValue(values['fangl']),
       rawRoomTemp: decodeMonitorValue(values['rawrtmp']),
       targetTemp: decodeMonitorValue(values['trtmp']),

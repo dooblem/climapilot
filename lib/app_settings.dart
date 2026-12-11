@@ -31,6 +31,7 @@ class AppSettings extends ChangeNotifier {
   static const _showOutdoorTempKey = 'showOutdoorTemp';
   static const _showCompressorFreqKey = 'showCompressorFreq';
   static const _showHeatExchangerTempKey = 'showHeatExchangerTemp';
+  static const _showFanSpeedKey = 'showFanSpeed';
 
   final SharedPreferences _prefs;
 
@@ -76,6 +77,13 @@ class AppSettings extends ChangeNotifier {
 
   Future<void> setShowHeatExchangerTemp(bool value) async {
     await _prefs.setBool(_showHeatExchangerTempKey, value);
+    notifyListeners();
+  }
+
+  bool get showFanSpeed => _prefs.getBool(_showFanSpeedKey) ?? false;
+
+  Future<void> setShowFanSpeed(bool value) async {
+    await _prefs.setBool(_showFanSpeedKey, value);
     notifyListeners();
   }
 

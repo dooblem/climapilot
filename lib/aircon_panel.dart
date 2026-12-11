@@ -548,6 +548,12 @@ class _AirconPanelState extends State<AirconPanel> {
                                   Icons.reorder,
                                   '${monitorValue(monitor?.heatExchangerTemp)} °C',
                                 ),
+                              if (widget.settings.showFanSpeed)
+                                _monitorRow(
+                                  context,
+                                  Icons.wind_power,
+                                  monitorValue(monitor?.fan),
+                                ),
                             ],
                           ),
                         ),
