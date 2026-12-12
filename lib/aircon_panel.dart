@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'aircon.dart';
@@ -40,6 +41,46 @@ const Duration minReloadInterval = Duration(seconds: 30);
 
 /// Mode codes the user can select, in display order: dry, cool, heat, fan.
 const selectableModes = ['4', '3', '6', '2'];
+
+/// Icon and name of a fan rate (`f_rate`) code, or null if the code is
+/// unknown. 3 to 7 are the speed levels 1 to 5.
+({IconData icon, String name})? fanRateDisplay(String? rate) {
+  switch (rate) {
+    case 'A':
+      return (icon: Symbols.rotate_auto, name: 'Auto');
+    case 'B':
+      return (icon: Symbols.park, name: 'Silence');
+    case '3':
+      return (icon: Symbols.counter_1, name: 'Level 1');
+    case '4':
+      return (icon: Symbols.counter_2, name: 'Level 2');
+    case '5':
+      return (icon: Symbols.counter_3, name: 'Level 3');
+    case '6':
+      return (icon: Symbols.counter_4, name: 'Level 4');
+    case '7':
+      return (icon: Symbols.counter_5, name: 'Level 5');
+    default:
+      return null;
+  }
+}
+
+/// Icon and name of a fan direction (`f_dir`) code, or null if the code is
+/// unknown.
+({IconData icon, String name})? fanDirDisplay(String? dir) {
+  switch (dir) {
+    case '0':
+      return (icon: Symbols.sync_disabled, name: 'Swing off');
+    case '1':
+      return (icon: Symbols.height, name: 'Vertical swing');
+    case '2':
+      return (icon: Symbols.arrows_outward, name: 'Horizontal swing');
+    case '3':
+      return (icon: Symbols.drag_pan, name: 'Vertical and horizontal swing');
+    default:
+      return null;
+  }
+}
 
 /// A panel's reload function. Unless [force] is true, the reload is ignored
 /// if the panel was reloaded less than [minReloadInterval] ago.
@@ -288,6 +329,16 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
+  /// An icon showing a fan setting, or its raw [code] if it is unknown.
+  Widget _fanIcon(({IconData icon, String name})? display, String? code) {
+    return Tooltip(
+      message: display?.name ?? 'Unknown',
+      child: display != null
+          ? Icon(display.icon, size: 24)
+          : Text(code ?? '...'),
+    );
+  }
+
   /// The selectable modes, in a line, except the current one.
   Widget _buildModeRow(String? currentMode) {
     return Row(
@@ -431,53 +482,82 @@ class _AirconPanelState extends State<AirconPanel> {
                 // Left cell: power and mode, side by side.
                 Expanded(
                   flex: 3,
-                  child: Row(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Power button: outlined when off, filled when the
-                      // aircon is on.
-                      IconButton.outlined(
-                        isSelected: isOn,
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.power_settings_new),
-                        style: isOn
-                            ? IconButton.styleFrom(
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .primary,
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onPrimary,
-                              )
-                            : null,
-                        tooltip: isOn ? 'Power off' : 'Power on',
-                        onPressed: _busy || info == null
-                            ? null
-                            : () => _togglePower(info),
+                      Row(
+                        children: [
+                          // Power button: outlined when off, filled when the
+                          // aircon is on.
+                          IconButton.outlined(
+                            isSelected: isOn,
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.power_settings_new),
+                            style: isOn
+                                ? IconButton.styleFrom(
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    foregroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary,
+                                  )
+                                : null,
+                            tooltip: isOn ? 'Power off' : 'Power on',
+                            onPressed: _busy || info == null
+                                ? null
+                                : () => _togglePower(info),
+                          ),
+
+                          // Mode button, or the raw value if the mode is unknown.
+                          // Tapping it opens the mode row, shown over the other
+                          // widgets right of the button. A tap anywhere else
+                          // closes it.
+                          MenuAnchor(
+                            controller: _modeMenu,
+                            alignmentOffset: const Offset(40, -40),
+                            style: const MenuStyle(
+                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                            ),
+                            menuChildren: [_buildModeRow(currentMode)],
+                            child: IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: mode != null
+                                  ? Icon(mode.icon, size: 24)
+                                  : Text(currentMode ?? '...'),
+                              tooltip: mode?.name ?? 'Mode',
+                              onPressed: _busy || info == null
+                                  ? null
+                                  : () => _modeMenu.isOpen
+                                        ? _modeMenu.close()
+                                        : _modeMenu.open(),
+                            ),
+                          ),
+                        ],
                       ),
 
-                      // Mode button, or the raw value if the mode is unknown.
-                      // Tapping it opens the mode row, shown over the other
-                      // widgets right of the button. A tap anywhere else
-                      // closes it.
-                      MenuAnchor(
-                        controller: _modeMenu,
-                        alignmentOffset: const Offset(40, -40),
-                        style: const MenuStyle(
-                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                        ),
-                        menuChildren: [_buildModeRow(currentMode)],
-                        child: IconButton(
-                          visualDensity: VisualDensity.compact,
-                          icon: mode != null
-                              ? Icon(mode.icon, size: 24)
-                              : Text(currentMode ?? '...'),
-                          tooltip: mode?.name ?? 'Mode',
-                          onPressed: _busy || info == null
-                              ? null
-                              : () => _modeMenu.isOpen
-                                    ? _modeMenu.close()
-                                    : _modeMenu.open(),
+                      // Fan info (display only): the fan icon, then the
+                      // fan rate and the fan direction.
+                      SizedBox(
+                        width: 88,
+                        child: Column(
+                          children: [
+                            const Icon(Symbols.mode_fan, size: 16),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                _fanIcon(
+                                  fanRateDisplay(info?.fanRate),
+                                  info?.fanRate,
+                                ),
+                                _fanIcon(
+                                  fanDirDisplay(info?.fanDir),
+                                  info?.fanDir,
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     ],
