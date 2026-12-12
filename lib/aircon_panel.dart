@@ -420,7 +420,7 @@ class _AirconPanelState extends State<AirconPanel> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Three cells: the side cells are half as wide as the center one,
+          // Three cells: the side cells are 3/4 as wide as the center one,
           // which keeps the center cell centered.
           // IntrinsicHeight gives the cells the height of the tallest one, so
           // the right cell can center its readings vertically.
@@ -428,16 +428,17 @@ class _AirconPanelState extends State<AirconPanel> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Left cell: power and mode.
+                // Left cell: power and mode, side by side.
                 Expanded(
-                  flex: 1,
-                  child: Column(
+                  flex: 3,
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Power button: outlined when off, filled when the
                       // aircon is on.
                       IconButton.outlined(
                         isSelected: isOn,
+                        visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.power_settings_new),
                         style: isOn
                             ? IconButton.styleFrom(
@@ -461,12 +462,13 @@ class _AirconPanelState extends State<AirconPanel> {
                       // closes it.
                       MenuAnchor(
                         controller: _modeMenu,
-                        alignmentOffset: const Offset(48, -48),
+                        alignmentOffset: const Offset(40, -40),
                         style: const MenuStyle(
                           padding: WidgetStatePropertyAll(EdgeInsets.zero),
                         ),
                         menuChildren: [_buildModeRow(currentMode)],
                         child: IconButton(
+                          visualDensity: VisualDensity.compact,
                           icon: mode != null
                               ? Icon(mode.icon, size: 24)
                               : Text(currentMode ?? '...'),
@@ -484,7 +486,7 @@ class _AirconPanelState extends State<AirconPanel> {
 
                 // Center cell: name and temps.
                 Expanded(
-                  flex: 2,
+                  flex: 4,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -528,7 +530,7 @@ class _AirconPanelState extends State<AirconPanel> {
 
                 // Right cell: reload and monitor readings.
                 Expanded(
-                  flex: 1,
+                  flex: 3,
                   child: Column(
                     children: [
                       // Reload button, top right.
