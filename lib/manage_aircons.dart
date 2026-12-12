@@ -72,6 +72,7 @@ class _AirconEditPageState extends State<AirconEditPage> {
       widget.aircon?.roomTempOffset ?? Aircon.defaultRoomTempOffset,
     ),
   );
+  late ColorSeed _colorSeed = widget.aircon?.colorSeed ?? ColorSeed.baseline;
   late bool _halfDegree = widget.aircon?.halfDegree ?? false;
 
   @override
@@ -93,6 +94,7 @@ class _AirconEditPageState extends State<AirconEditPage> {
         name: _name.text.trim(),
         host: _host.text.trim(),
         halfDegree: _halfDegree,
+        colorSeed: _colorSeed,
         roomTempOffset: _parseOffset(_roomTempOffset.text)!,
       ),
     );
@@ -214,6 +216,38 @@ class _AirconEditPageState extends State<AirconEditPage> {
               ),
               value: _halfDegree,
               onChanged: (value) => setState(() => _halfDegree = value),
+            ),
+            const SizedBox(height: 8),
+
+            // Color theme: one round swatch per seed color.
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Aircon Color Theme'),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final seed in ColorSeed.values)
+                      IconButton.filled(
+                        tooltip: seed.label,
+                        style: IconButton.styleFrom(
+                          backgroundColor: seed.color,
+                          foregroundColor:
+                              ThemeData.estimateBrightnessForColor(
+                                    seed.color,
+                                  ) ==
+                                  Brightness.dark
+                              ? Colors.white
+                              : Colors.black,
+                        ),
+                        icon: Icon(seed == _colorSeed ? Icons.check : null),
+                        onPressed: () => setState(() => _colorSeed = seed),
+                      ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             FilledButton(onPressed: _save, child: const Text('Save')),

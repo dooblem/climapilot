@@ -1,3 +1,29 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Seed colors offered for the app's color theme.
+enum ColorSeed {
+  baseline('M3 Baseline', Color(0xff6750a4)),
+  indigo('Indigo', Colors.indigo),
+  blue('Blue', Colors.blue),
+  teal('Teal', Colors.teal),
+  green('Green', Colors.green),
+  yellow('Yellow', Colors.yellow),
+  orange('Orange', Colors.orange),
+  deepOrange('Deep Orange', Colors.deepOrange),
+  pink('Pink', Colors.pink);
+
+  const ColorSeed(this.label, this.color);
+  final String label;
+  final Color color;
+
+  /// Material 3 theme generated from this seed color.
+  ThemeData theme(Brightness brightness) => ThemeData(
+    useMaterial3: true,
+    colorSchemeSeed: color,
+    brightness: brightness,
+  );
+}
+
 /// An aircon configured by the user.
 class Aircon {
   /// Room temp offset of aircons that don't set one.
@@ -14,12 +40,16 @@ class Aircon {
   /// Offset subtracted from the monitor's raw room temp to get the room temp.
   final double roomTempOffset;
 
+  /// Seed of the color theme of this aircon's panel.
+  final ColorSeed colorSeed;
+
   const Aircon({
     required this.id,
     required this.name,
     required this.host,
     this.halfDegree = false,
     this.roomTempOffset = defaultRoomTempOffset,
+    this.colorSeed = ColorSeed.baseline,
   });
 
   /// Step of the set temp, in degrees.
@@ -31,6 +61,8 @@ class Aircon {
     'host': host,
     'halfDegree': halfDegree,
     'roomTempOffset': roomTempOffset,
+    // Saved by name, so reordering the enum doesn't change a saved choice.
+    'colorSeed': colorSeed.name,
   };
 
   factory Aircon.fromJson(Map<String, dynamic> json) => Aircon(
@@ -40,5 +72,9 @@ class Aircon {
     halfDegree: json['halfDegree'] as bool? ?? false,
     roomTempOffset:
         (json['roomTempOffset'] as num?)?.toDouble() ?? defaultRoomTempOffset,
+    colorSeed: ColorSeed.values.firstWhere(
+      (seed) => seed.name == json['colorSeed'],
+      orElse: () => ColorSeed.baseline,
+    ),
   );
 }

@@ -18,23 +18,14 @@ class MainApp extends StatelessWidget {
 
   const MainApp({super.key, required this.settings});
 
-  /// Theme built from the configured color seed, for the given brightness.
-  ThemeData _theme(Brightness brightness) {
-    return ThemeData(
-      useMaterial3: true,
-      colorSchemeSeed: settings.colorSeed.color,
-      brightness: brightness,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     // Rebuilds the app when a setting changes (e.g. the theme).
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => MaterialApp(
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
+        theme: ColorSeed.baseline.theme(Brightness.light),
+        darkTheme: ColorSeed.baseline.theme(Brightness.dark),
         themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
         home: ControlInfoPage(settings: settings),
       ),
@@ -116,6 +107,33 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
     );
   }
 
+  /// Thin rounded frame around an aircon panel, raised at Material 3
+  /// elevation level 3 (6dp).
+  Widget _buildFrame(BuildContext context, Aircon aircon) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.onInverseSurface,
+      elevation: 6,
+      shadowColor: colors.shadow,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: colors.outline),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: AirconPanel(
+          // A new key recreates the panel when the host changes, so it
+          // talks to the new address.
+          key: ValueKey('${aircon.id}@${aircon.host}'),
+          aircon: aircon,
+          settings: widget.settings,
+          reload: _reload,
+        ),
+      ),
+    );
+  }
+
   Widget _buildPage(BuildContext context, List<Aircon> aircons) {
     return Scaffold(
       //appBar: AppBar(title: const Text('Daikin')),
@@ -131,32 +149,15 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                   runSpacing: 32,
                   children: [
                     for (final aircon in aircons)
-                      // Thin rounded frame around each aircon, raised at
-                      // Material 3 elevation level 3 (6dp).
-                      Material(
-                        color: Theme.of(context).colorScheme.onInverseSurface,
-                        elevation: 6,
-                        shadowColor: Theme.of(context).colorScheme.shadow,
-                        surfaceTintColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          side: BorderSide(
-                            color: Theme.of(context).colorScheme.outline,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
+                      // Each aircon has its own color theme, in the current
+                      // light or dark brightness.
+                      Theme(
+                        data: aircon.colorSeed.theme(
+                          Theme.of(context).brightness,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          child: AirconPanel(
-                            // A new key recreates the panel when the host
-                            // changes, so it talks to the new address.
-                            key: ValueKey('${aircon.id}@${aircon.host}'),
-                            aircon: aircon,
-                            settings: widget.settings,
-                            reload: _reload,
-                          ),
+                        // Builder: the frame reads the aircon's theme.
+                        child: Builder(
+                          builder: (context) => _buildFrame(context, aircon),
                         ),
                       ),
                   ],

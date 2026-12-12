@@ -63,38 +63,6 @@ class SettingsPage extends StatelessWidget {
               value: settings.darkMode,
               onChanged: settings.setDarkMode,
             ),
-
-            // Color theme: one round swatch per seed color.
-            ListTile(
-              title: const Text('Color theme'),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final seed in ColorSeed.values)
-                      IconButton.filled(
-                        tooltip: seed.label,
-                        style: IconButton.styleFrom(
-                          backgroundColor: seed.color,
-                          foregroundColor:
-                              ThemeData.estimateBrightnessForColor(
-                                    seed.color,
-                                  ) ==
-                                  Brightness.dark
-                              ? Colors.white
-                              : Colors.black,
-                        ),
-                        icon: Icon(
-                          seed == settings.colorSeed ? Icons.check : null,
-                        ),
-                        onPressed: () => settings.setColorSeed(seed),
-                      ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
