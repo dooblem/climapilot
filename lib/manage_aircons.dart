@@ -35,13 +35,20 @@ class ManageAirconsPage extends StatelessWidget {
               child: Text('No aircon yet. Tap + to add one.'),
             );
           }
-          return ListView(
+          return ReorderableListView(
+            // The drag handle is placed explicitly on each line.
+            buildDefaultDragHandles: false,
+            onReorderItem: settings.reorderAircons,
             children: [
-              for (final aircon in aircons)
+              for (final (index, aircon) in aircons.indexed)
                 ListTile(
+                  key: ValueKey(aircon.id),
                   title: Text(aircon.name),
                   subtitle: Text(aircon.host),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: ReorderableDragStartListener(
+                    index: index,
+                    child: const Icon(Icons.drag_handle),
+                  ),
                   onTap: () => _edit(context, aircon),
                 ),
             ],

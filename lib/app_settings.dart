@@ -99,6 +99,14 @@ class AppSettings extends ChangeNotifier {
     return setAircons(list);
   }
 
+  /// Moves an aircon to a new position, with the indexes given by
+  /// [ReorderableListView.onReorderItem] (already adjusted for the removal).
+  Future<void> reorderAircons(int oldIndex, int newIndex) {
+    final list = aircons;
+    list.insert(newIndex, list.removeAt(oldIndex));
+    return setAircons(list);
+  }
+
   Future<void> deleteAircon(String id) => setAircons([
     for (final a in aircons)
       if (a.id != id) a,
