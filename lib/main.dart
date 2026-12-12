@@ -145,7 +145,10 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           child: AirconPanel(
                             // A new key recreates the panel when the host
                             // changes, so it talks to the new address.
