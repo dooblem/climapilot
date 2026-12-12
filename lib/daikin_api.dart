@@ -167,6 +167,7 @@ class DaikinApi {
   ///   becomes the one last used in that new mode (`dtN`), if the aircon
   ///   returns it.
   /// - [fanDir]: fan direction (`f_dir`).
+  /// - [fanRate]: fan rate (`f_rate`).
   Future<void> setControl({
     double? setTemp,
     double? setTempDelta,
@@ -174,6 +175,7 @@ class DaikinApi {
     String? power,
     String? mode,
     String? fanDir,
+    String? fanRate,
   }) async {
     // Read the current settings, used for every value not given.
     final current = await _get('/aircon/get_control_info');
@@ -205,7 +207,7 @@ class DaikinApi {
     }
 
     // Send back the mandatory settings read, except the ones being changed.
-    // f_dir is optional: only sent if given.
+    // f_dir and f_rate are optional: only sent if given.
     final settings = {
       'stemp': newTemp != null
           // Formatted like "23.5". Whole degrees are sent as "23.0".
@@ -215,6 +217,7 @@ class DaikinApi {
       'mode': mode ?? current['mode']!,
       'shum': current['shum']!,
       'f_dir': ?fanDir,
+      'f_rate': ?fanRate,
     };
     await _get('/aircon/set_control_info', settings);
   }
