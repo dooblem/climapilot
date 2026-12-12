@@ -82,6 +82,16 @@ const selectableModes = ['4', '3', '6', '2'];
   }
 }
 
+/// Fan rate codes the user can select, in display order: auto, silence, then
+/// levels 1 to 5.
+const selectableFanRates = ['A', 'B', '3', '4', '5', '6', '7'];
+
+/// Fan direction codes the user can select, in display order.
+const selectableFanDirs = ['0', '1', '2', '3'];
+
+/// Icon and name of a code, or null if the code is unknown.
+typedef Display = ({IconData icon, String name})? Function(String? code);
+
 /// A panel's reload function. Unless [force] is true, the reload is ignored
 /// if the panel was reloaded less than [minReloadInterval] ago.
 typedef Reloader = Future<void> Function({bool force});
@@ -155,8 +165,16 @@ class _AirconPanelState extends State<AirconPanel> {
   // the value read from the aircon.
   String? _shownMode;
 
-  // Opens and closes the popup row of selectable modes.
+  // Fan rate and direction chosen by the user, shown until the next refresh.
+  // null means: show the value read from the aircon.
+  String? _shownFanRate;
+  String? _shownFanDir;
+
+  // Open and close the popup rows of selectable modes, fan rates and fan
+  // directions.
   final _modeMenu = MenuController();
+  final _fanRateMenu = MenuController();
+  final _fanDirMenu = MenuController();
 
   @override
   void initState() {
@@ -208,6 +226,8 @@ class _AirconPanelState extends State<AirconPanel> {
         _shownPower = null;
         _shownTemp = null;
         _shownMode = null;
+        _shownFanRate = null;
+        _shownFanDir = null;
       });
     } catch (e) {
       // Also drop the unconfirmed values, so they are never kept after a
@@ -218,6 +238,8 @@ class _AirconPanelState extends State<AirconPanel> {
           _shownPower = null;
           _shownTemp = null;
           _shownMode = null;
+          _shownFanRate = null;
+          _shownFanDir = null;
         });
       }
     }
@@ -315,6 +337,30 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
+  /// Called when a fan rate is picked: sets the aircon's fan rate.
+  Future<void> _setFanRate(String rate) async {
+    if (_busy) return;
+    final previousRate = _shownFanRate;
+
+    setState(() => _shownFanRate = rate);
+    await _send(
+      () => _api.setControl(fanRate: rate),
+      restore: () => _shownFanRate = previousRate,
+    );
+  }
+
+  /// Called when a fan direction is picked: sets the aircon's fan direction.
+  Future<void> _setFanDir(String dir) async {
+    if (_busy) return;
+    final previousDir = _shownFanDir;
+
+    setState(() => _shownFanDir = dir);
+    await _send(
+      () => _api.setControl(fanDir: dir),
+      restore: () => _shownFanDir = previousDir,
+    );
+  }
+
   // A small monitor reading: the value and unit, followed by an icon.
   Widget _monitorRow(BuildContext context, IconData icon, String value) {
     final style = Theme.of(context).textTheme.bodySmall;
@@ -329,34 +375,54 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
-  /// An icon showing a fan setting, or its raw [code] if it is unknown.
-  Widget _fanIcon(({IconData icon, String name})? display, String? code) {
-    return Tooltip(
-      message: display?.name ?? 'Unknown',
-      child: display != null
-          ? Icon(display.icon, size: 24)
-          : Text(code ?? '...'),
-    );
-  }
+  /// A button showing the [current] code (or the raw code if unknown).
+  /// Tapping it opens a row, shown over the other widgets right of the
+  /// button, with the other [codes] to choose from. A tap anywhere else
+  /// closes it.
+  Widget _buildChoiceMenu({
+    required MenuController controller,
+    required List<String> codes,
+    required String? current,
+    required Display display,
+    required String fallbackTooltip,
+    required void Function(String code) onPick,
+  }) {
+    final shown = display(current);
 
-  /// The selectable modes, in a line, except the current one.
-  Widget _buildModeRow(String? currentMode) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final code in selectableModes)
-          if (code != currentMode)
-            IconButton(
-              icon: Icon(modeDisplay(code)!.icon),
-              tooltip: modeDisplay(code)!.name,
-              onPressed: _busy
-                  ? null
-                  : () {
-                      _modeMenu.close();
-                      _setMode(code);
-                    },
-            ),
+    return MenuAnchor(
+      controller: controller,
+      alignmentOffset: const Offset(40, -40),
+      style: const MenuStyle(padding: WidgetStatePropertyAll(EdgeInsets.zero)),
+      menuChildren: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final code in codes)
+              if (code != current)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(display(code)!.icon),
+                  tooltip: display(code)!.name,
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          controller.close();
+                          onPick(code);
+                        },
+                ),
+          ],
+        ),
       ],
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        icon: shown != null
+            ? Icon(shown.icon, size: 24)
+            : Text(current ?? '...'),
+        tooltip: shown?.name ?? fallbackTooltip,
+        onPressed: _busy || _info == null
+            ? null
+            : () => controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 
@@ -414,7 +480,6 @@ class _AirconPanelState extends State<AirconPanel> {
 
     final isOn = _shownPower ?? info?.power == '1';
     final currentMode = _shownMode ?? info?.mode;
-    final mode = modeDisplay(currentMode);
 
     // Slider position: the value being set, else the aircon's set temp.
     // Clamped, as the aircon's range can differ from the slider's, and
@@ -510,50 +575,42 @@ class _AirconPanelState extends State<AirconPanel> {
                           ),
 
                           // Mode button, or the raw value if the mode is unknown.
-                          // Tapping it opens the mode row, shown over the other
-                          // widgets right of the button. A tap anywhere else
-                          // closes it.
-                          MenuAnchor(
+                          _buildChoiceMenu(
                             controller: _modeMenu,
-                            alignmentOffset: const Offset(40, -40),
-                            style: const MenuStyle(
-                              padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                            ),
-                            menuChildren: [_buildModeRow(currentMode)],
-                            child: IconButton(
-                              visualDensity: VisualDensity.compact,
-                              icon: mode != null
-                                  ? Icon(mode.icon, size: 24)
-                                  : Text(currentMode ?? '...'),
-                              tooltip: mode?.name ?? 'Mode',
-                              onPressed: _busy || info == null
-                                  ? null
-                                  : () => _modeMenu.isOpen
-                                        ? _modeMenu.close()
-                                        : _modeMenu.open(),
-                            ),
+                            codes: selectableModes,
+                            current: currentMode,
+                            display: modeDisplay,
+                            fallbackTooltip: 'Mode',
+                            onPick: _setMode,
                           ),
                         ],
                       ),
 
-                      // Fan info (display only): the fan icon, then the
-                      // fan rate and the fan direction.
+                      // Fan info: the fan icon, then the fan rate and the fan
+                      // direction buttons.
                       SizedBox(
                         width: 88,
                         child: Column(
                           children: [
                             const Icon(Symbols.mode_fan, size: 16),
-                            const SizedBox(height: 4),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
-                                _fanIcon(
-                                  fanRateDisplay(info?.fanRate),
-                                  info?.fanRate,
+                                _buildChoiceMenu(
+                                  controller: _fanRateMenu,
+                                  codes: selectableFanRates,
+                                  current: _shownFanRate ?? info?.fanRate,
+                                  display: fanRateDisplay,
+                                  fallbackTooltip: 'Fan rate',
+                                  onPick: _setFanRate,
                                 ),
-                                _fanIcon(
-                                  fanDirDisplay(info?.fanDir),
-                                  info?.fanDir,
+                                _buildChoiceMenu(
+                                  controller: _fanDirMenu,
+                                  codes: selectableFanDirs,
+                                  current: _shownFanDir ?? info?.fanDir,
+                                  display: fanDirDisplay,
+                                  fallbackTooltip: 'Fan direction',
+                                  onPick: _setFanDir,
                                 ),
                               ],
                             ),
