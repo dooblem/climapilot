@@ -232,14 +232,19 @@ class _AirconPanelState extends State<AirconPanel> {
   Future<void> _changeTemp(double delta) async {
     if (_busy) return;
     setState(() => _shownTemp = null);
-    await _send(() => _api.setControl(setTempDelta: delta));
+    await _send(
+      () => _api.setControl(
+        setTempDelta: delta,
+        tempStep: widget.aircon.tempStep,
+      ),
+    );
   }
 
   /// Called when the slider handle is released: sets the temp to [temp].
   Future<void> _setTemp(double temp) async {
     if (_busy) return;
     await _send(
-      () => _api.setControl(setTemp: temp),
+      () => _api.setControl(setTemp: temp, tempStep: widget.aircon.tempStep),
       restore: () => _shownTemp = null,
     );
   }
@@ -344,6 +349,10 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
+  /// Formats a temp step for display: `1` or `0.5`.
+  static String _formatStep(double step) =>
+      step.toString().replaceAll('.0', '');
+
   Widget _buildContent(BuildContext context) {
     final info = _info;
 
@@ -357,12 +366,14 @@ class _AirconPanelState extends State<AirconPanel> {
     final mode = modeDisplay(currentMode);
 
     // Slider position: the value being set, else the aircon's set temp.
-    // Clamped, as the aircon's range can differ from the slider's.
+    // Clamped, as the aircon's range can differ from the slider's, and
+    // snapped to the step, so it always sits on a slider division.
+    final step = widget.aircon.tempStep;
     final sliderTemp =
-        (_shownTemp ?? double.tryParse(info?.setTemp ?? '') ?? minTemp).clamp(
-          minTemp,
-          maxTemp,
-        );
+        ((_shownTemp ?? double.tryParse(info?.setTemp ?? '') ?? minTemp) / step)
+            .round() *
+        step;
+    final clampedSliderTemp = sliderTemp.clamp(minTemp, maxTemp);
 
     final monitor = _monitor;
     final rawRoomTemp = monitor?.rawRoomTemp;
@@ -382,22 +393,25 @@ class _AirconPanelState extends State<AirconPanel> {
       return value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1);
     }
 
-    // Reload button, replaced by a loader while reloading.
-    final reloadButton = _reloading
-        ? const SizedBox.square(
-            dimension: 48,
-            child: Center(
-              child: SizedBox.square(
-                dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 3),
-              ),
-            ),
-          )
-        : IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Reload',
-            onPressed: () => _reload(force: true),
-          );
+    // Reload button, disabled and showing a loader while reloading.
+    // Using an IconButton in both states keeps the same footprint.
+    final reloadButton = IconButton(
+      icon: _reloading
+          ? const SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(strokeWidth: 3),
+            )
+          : const Icon(Icons.refresh),
+      tooltip: 'Reload',
+      // 4 px padding around the icon; the minimum size and the tap target
+      // padding are removed, otherwise they would keep the button at 40/48 px.
+      style: IconButton.styleFrom(
+        padding: const EdgeInsets.all(4),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: _reloading ? null : () => _reload(force: true),
+    );
 
     // Fixed width (the width of the -/slider/+ row), so the three cells
     // above it can share it.
@@ -565,24 +579,24 @@ class _AirconPanelState extends State<AirconPanel> {
             ),
           ),
 
-          // -/+ buttons to change the set temp by 0.5 degree, with a slider
-          // in between.
+          // -/+ buttons to change the set temp by one step (0.5 or 1 degree),
+          // with a slider in between.
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton.filled(
                 icon: const Icon(Icons.remove),
-                tooltip: '-0.5°',
-                onPressed: canChange ? () => _changeTemp(-0.5) : null,
+                tooltip: '-${_formatStep(step)}°',
+                onPressed: canChange ? () => _changeTemp(-step) : null,
               ),
               SizedBox(
                 width: 200,
                 child: Slider(
-                  value: sliderTemp,
+                  value: clampedSliderTemp,
                   min: minTemp,
                   max: maxTemp,
-                  divisions: ((maxTemp - minTemp) / 0.5).round(),
-                  label: sliderTemp.toStringAsFixed(1),
+                  divisions: ((maxTemp - minTemp) / step).round(),
+                  label: clampedSliderTemp.toStringAsFixed(step == 1 ? 0 : 1),
                   // Only moves the handle on screen. The command is sent once,
                   // when the handle is released.
                   onChanged: canChange
@@ -593,8 +607,8 @@ class _AirconPanelState extends State<AirconPanel> {
               ),
               IconButton.filled(
                 icon: const Icon(Icons.add),
-                tooltip: '+0.5°',
-                onPressed: canChange ? () => _changeTemp(0.5) : null,
+                tooltip: '+${_formatStep(step)}°',
+                onPressed: canChange ? () => _changeTemp(step) : null,
               ),
             ],
           ),

@@ -157,9 +157,10 @@ class DaikinApi {
   /// Only the given settings are changed; the others are read from
   /// `/aircon/get_control_info` and sent back unchanged.
   ///
-  /// - [setTemp]: target temperature, rounded to the nearest 0.5 degree.
+  /// - [setTemp]: target temperature, rounded to the nearest [tempStep].
   /// - [setTempDelta]: change applied to the aircon's current target
   ///   temperature (e.g. `0.5` or `-0.5`). Ignored if [setTemp] is given.
+  /// - [tempStep]: `0.5` or `1`; the target temperature is rounded to it.
   /// - [power]: `'1'` on, `'0'` off.
   /// - [mode]: operating mode (e.g. `'3'` cool). When the mode changes and
   ///   neither [setTemp] nor [setTempDelta] is given, the target temperature
@@ -169,6 +170,7 @@ class DaikinApi {
   Future<void> setControl({
     double? setTemp,
     double? setTempDelta,
+    double tempStep = 0.5,
     String? power,
     String? mode,
     String? fanDir,
@@ -206,8 +208,8 @@ class DaikinApi {
     // f_dir is optional: only sent if given.
     final settings = {
       'stemp': newTemp != null
-          // The aircon only accepts 0.5 degree steps, formatted like "23.5".
-          ? ((newTemp * 2).round() / 2).toStringAsFixed(1)
+          // Formatted like "23.5". Whole degrees are sent as "23.0".
+          ? ((newTemp / tempStep).round() * tempStep).toStringAsFixed(1)
           : current['stemp']!,
       'pow': power ?? current['pow']!,
       'mode': mode ?? current['mode']!,

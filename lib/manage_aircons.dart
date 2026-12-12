@@ -67,6 +67,7 @@ class _AirconEditPageState extends State<AirconEditPage> {
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.aircon?.name);
   late final _host = TextEditingController(text: widget.aircon?.host);
+  late bool _halfDegree = widget.aircon?.halfDegree ?? false;
 
   @override
   void dispose() {
@@ -85,6 +86,7 @@ class _AirconEditPageState extends State<AirconEditPage> {
             DateTime.now().microsecondsSinceEpoch.toString(),
         name: _name.text.trim(),
         host: _host.text.trim(),
+        halfDegree: _halfDegree,
       ),
     );
     if (mounted) Navigator.of(context).pop();
@@ -164,7 +166,18 @@ class _AirconEditPageState extends State<AirconEditPage> {
               validator: _validateHost,
               onFieldSubmitted: (_) => _save(),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Half degree set point'),
+              subtitle: const Text(
+                'Set this if you are sure your aircon supports half degree '
+                'set points (like 19.5 °C).',
+              ),
+              value: _halfDegree,
+              onChanged: (value) => setState(() => _halfDegree = value),
+            ),
+            const SizedBox(height: 16),
             FilledButton(onPressed: _save, child: const Text('Save')),
           ],
         ),
