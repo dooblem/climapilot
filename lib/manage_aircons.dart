@@ -67,12 +67,18 @@ class _AirconEditPageState extends State<AirconEditPage> {
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.aircon?.name);
   late final _host = TextEditingController(text: widget.aircon?.host);
+  late final _roomTempOffset = TextEditingController(
+    text: _formatOffset(
+      widget.aircon?.roomTempOffset ?? Aircon.defaultRoomTempOffset,
+    ),
+  );
   late bool _halfDegree = widget.aircon?.halfDegree ?? false;
 
   @override
   void dispose() {
     _name.dispose();
     _host.dispose();
+    _roomTempOffset.dispose();
     super.dispose();
   }
 
@@ -87,6 +93,7 @@ class _AirconEditPageState extends State<AirconEditPage> {
         name: _name.text.trim(),
         host: _host.text.trim(),
         halfDegree: _halfDegree,
+        roomTempOffset: _parseOffset(_roomTempOffset.text)!,
       ),
     );
     if (mounted) Navigator.of(context).pop();
@@ -114,6 +121,21 @@ class _AirconEditPageState extends State<AirconEditPage> {
 
     await widget.settings.deleteAircon(widget.aircon!.id);
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Formats an offset without a useless ".0", e.g. `4` or `3.5`.
+  static String _formatOffset(double offset) => offset == offset.roundToDouble()
+      ? offset.toStringAsFixed(0)
+      : offset.toString();
+
+  /// Parses a number typed by the user, accepting a decimal comma.
+  static double? _parseOffset(String text) =>
+      double.tryParse(text.trim().replaceAll(',', '.'));
+
+  String? _validateOffset(String? value) {
+    final required = _required(value);
+    if (required != null) return required;
+    return _parseOffset(value!) == null ? 'Invalid number' : null;
   }
 
   String? _required(String? value) =>
@@ -165,6 +187,22 @@ class _AirconEditPageState extends State<AirconEditPage> {
               keyboardType: TextInputType.url,
               validator: _validateHost,
               onFieldSubmitted: (_) => _save(),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _roomTempOffset,
+              decoration: const InputDecoration(
+                labelText: 'Room Temp Offset (°C)',
+                helperText:
+                    'Aircon temperature probe is usually hotter. '
+                    'Offset subtracted to get the room temp.',
+                helperMaxLines: 3,
+              ),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              validator: _validateOffset,
             ),
             const SizedBox(height: 8),
             SwitchListTile(

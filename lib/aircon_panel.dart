@@ -7,9 +7,6 @@ import 'aircon.dart';
 import 'app_settings.dart';
 import 'daikin_api.dart';
 
-/// Offset subtracted from the monitor's raw room temp to get the room temp.
-const double roomTempOffset = 4;
-
 /// A non-forced reload is ignored if the previous one is more recent than
 /// this. Protects the aircon from being polled too often when the OS sends
 /// many resume events. Only user actions (force) may reload sooner.
@@ -499,7 +496,9 @@ class _AirconPanelState extends State<AirconPanel> {
     } else if (rawRoomTemp == null) {
       roomTemp = '--';
     } else {
-      roomTemp = (rawRoomTemp - roomTempOffset).toStringAsFixed(1);
+      roomTemp = (rawRoomTemp - widget.aircon.roomTempOffset).toStringAsFixed(
+        1,
+      );
     }
 
     String monitorValue(double? value) {
