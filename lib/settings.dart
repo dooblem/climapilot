@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import 'app_settings.dart';
 import 'manage_aircons.dart';
@@ -19,7 +20,7 @@ class SettingsPage extends StatelessWidget {
           children: [
             ListTile(
               title: const Text('Manage Aircons'),
-              leading: const Icon(Icons.ac_unit),
+              leading: const Icon(Symbols.fan_indirect),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
