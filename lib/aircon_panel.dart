@@ -24,13 +24,13 @@ const Duration minReloadInterval = Duration(seconds: 30);
         name: 'Auto',
       ); // todo replace icon: pretty bad
     case '2':
-      return (icon: Icons.water_drop, name: 'Dry');
+      return (icon: Symbols.cool_to_dry, name: 'Dry');
     case '3':
       return (icon: Icons.ac_unit, name: 'Cool');
     case '4':
       return (icon: Icons.wb_sunny, name: 'Heat');
     case '6':
-      return (icon: Icons.wind_power, name: 'Fan');
+      return (icon: Symbols.mode_fan, name: 'Fan');
     default:
       return null;
   }
@@ -46,7 +46,7 @@ const selectableModes = ['4', '3', '6', '2'];
     case 'A':
       return (icon: Symbols.rotate_auto, name: 'Auto');
     case 'B':
-      return (icon: Symbols.park, name: 'Silence');
+      return (icon: Symbols.park, name: 'Silence'); // other possible icons: snooze, dark mode
     case '3':
       return (icon: Symbols.counter_1, name: 'Level 1');
     case '4':
@@ -691,7 +691,7 @@ class _AirconPanelState extends State<AirconPanel> {
                               if (widget.settings.showCompressorFreq)
                                 _monitorRow(
                                   context,
-                                  Icons.heat_pump,
+                                  Symbols.hvac,  // Icons.heat_pump
                                   '${monitorValue(monitor?.compressorFreq)} Hz',
                                 ),
                               if (widget.settings.showHeatExchangerTemp)
@@ -703,7 +703,7 @@ class _AirconPanelState extends State<AirconPanel> {
                               if (widget.settings.showFanSpeed)
                                 _monitorRow(
                                   context,
-                                  Icons.wind_power,
+                                  Symbols.mode_fan,
                                   monitorValue(monitor?.fan),
                                 ),
                             ],
