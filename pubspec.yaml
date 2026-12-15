@@ -1,5 +1,5 @@
-name: daikin_local_remote
-description: "A new Flutter project."
+name: climapilot
+description: "Remote control for some Daikin Air Conditioners"
 publish_to: 'none'
 version: 0.1.0+1
 

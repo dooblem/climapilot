@@ -1,4 +1,4 @@
-# daikin_local_remote
+# ClimaPilot
 
 A new Flutter project.
 

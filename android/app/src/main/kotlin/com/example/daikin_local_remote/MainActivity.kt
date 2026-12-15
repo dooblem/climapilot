@@ -1,4 +1,4 @@
-package com.example.daikin_local_remote
+package org.positon.climapilot
 
 import io.flutter.embedding.android.FlutterActivity
 
