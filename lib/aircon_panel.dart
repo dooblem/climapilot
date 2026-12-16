@@ -395,7 +395,6 @@ class _AirconPanelState extends State<AirconPanel> {
             for (final code in codes)
               if (code != current)
                 IconButton(
-                  visualDensity: VisualDensity.compact,
                   icon: Icon(display(code)!.icon),
                   tooltip: display(code)!.name,
                   onPressed: _busy
@@ -409,7 +408,6 @@ class _AirconPanelState extends State<AirconPanel> {
         ),
       ],
       child: IconButton(
-        visualDensity: VisualDensity.compact,
         icon: shown != null
             ? Icon(shown.icon, size: 24)
             : Text(current ?? '...'),
@@ -581,42 +579,33 @@ class _AirconPanelState extends State<AirconPanel> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Left cell: fan info.
+                // Left cell: fan info, the fan icon, then the fan rate and the
+                // fan direction buttons.
                 Expanded(
-                  flex: 3,
+                  flex: 1,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Fan info: the fan icon, then the fan rate and the fan
-                      // direction buttons.
-                      SizedBox(
-                        width: 88,
-                        child: Column(
-                          children: [
-                            const Icon(Symbols.mode_fan, size: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                _buildChoiceMenu(
-                                  controller: _fanRateMenu,
-                                  codes: selectableFanRates,
-                                  current: _shownFanRate ?? info?.fanRate,
-                                  display: fanRateDisplay,
-                                  fallbackTooltip: 'Fan rate',
-                                  onPick: _setFanRate,
-                                ),
-                                _buildChoiceMenu(
-                                  controller: _fanDirMenu,
-                                  codes: selectableFanDirs,
-                                  current: _shownFanDir ?? info?.fanDir,
-                                  display: fanDirDisplay,
-                                  fallbackTooltip: 'Fan direction',
-                                  onPick: _setFanDir,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      const Icon(Symbols.mode_fan, size: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _buildChoiceMenu(
+                            controller: _fanRateMenu,
+                            codes: selectableFanRates,
+                            current: _shownFanRate ?? info?.fanRate,
+                            display: fanRateDisplay,
+                            fallbackTooltip: 'Fan rate',
+                            onPick: _setFanRate,
+                          ),
+                          _buildChoiceMenu(
+                            controller: _fanDirMenu,
+                            codes: selectableFanDirs,
+                            current: _shownFanDir ?? info?.fanDir,
+                            display: fanDirDisplay,
+                            fallbackTooltip: 'Fan direction',
+                            onPick: _setFanDir,
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -624,7 +613,7 @@ class _AirconPanelState extends State<AirconPanel> {
 
                 // Center cell: name and temps.
                 Expanded(
-                  flex: 4,
+                  flex: 1,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -657,53 +646,53 @@ class _AirconPanelState extends State<AirconPanel> {
                 // Right cell: mode and power buttons on top, reload button
                 // below them.
                 Expanded(
-                  flex: 3,
+                  flex: 1,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      // The two buttons are slightly wider than the cell:
-                      // scale them down rather than overflow.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Mode button, or the raw value if the mode is
-                            // unknown.
-                            _buildChoiceMenu(
-                              controller: _modeMenu,
-                              codes: selectableModes,
-                              current: currentMode,
-                              display: modeDisplay,
-                              fallbackTooltip: 'Mode',
-                              onPick: _setMode,
-                            ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Mode button, or the raw value if the mode is
+                          // unknown.
+                          _buildChoiceMenu(
+                            controller: _modeMenu,
+                            codes: selectableModes,
+                            current: currentMode,
+                            display: modeDisplay,
+                            fallbackTooltip: 'Mode',
+                            onPick: _setMode,
+                          ),
 
-                            // Power button: outlined when off, filled when the
-                            // aircon is on.
-                            IconButton.outlined(
-                              isSelected: isOn,
-                              icon: const Icon(Icons.power_settings_new),
-                              style: isOn
-                                  ? IconButton.styleFrom(
-                                      backgroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .primary,
-                                      foregroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimary,
-                                    )
-                                  : null,
-                              tooltip: isOn ? 'Power off' : 'Power on',
-                              onPressed: _busy || info == null
-                                  ? null
-                                  : () => _togglePower(info),
-                            ),
-                          ],
-                        ),
+                          // Power button: outlined when off, filled when the
+                          // aircon is on.
+                          IconButton.outlined(
+                            isSelected: isOn,
+                            icon: const Icon(Icons.power_settings_new),
+                            style: isOn
+                                ? IconButton.styleFrom(
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    foregroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary,
+                                  )
+                                : null,
+                            tooltip: isOn ? 'Power off' : 'Power on',
+                            onPressed: _busy || info == null
+                                ? null
+                                : () => _togglePower(info),
+                          ),
+                        ],
                       ),
-                      reloadButton,
+
+                      // The reload button is smaller than the power button:
+                      // center it in a box of the same size, so they align.
+                      SizedBox.square(
+                        dimension: 48,
+                        child: Center(child: reloadButton),
+                      ),
                     ],
                   ),
                 ),
