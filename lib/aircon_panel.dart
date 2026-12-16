@@ -106,17 +106,29 @@ class ReloadController {
   ]);
 }
 
+/// Lays out the two parts of an [AirconPanel]: the controls [panel] and the
+/// monitor [readings] (one row, to be shown under the panel).
+typedef AirconLayoutBuilder = Widget Function(
+  BuildContext context,
+  Widget panel,
+  Widget readings,
+);
+
 /// Shows and controls one aircon.
 class AirconPanel extends StatefulWidget {
   final Aircon aircon;
   final AppSettings settings;
   final ReloadController reload;
 
+  // Lets the parent place the readings outside of the panel's frame.
+  final AirconLayoutBuilder builder;
+
   const AirconPanel({
     super.key,
     required this.aircon,
     required this.settings,
     required this.reload,
+    required this.builder,
   });
 
   @override
@@ -358,20 +370,6 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
-  // A small monitor reading: the value and unit, followed by an icon.
-  Widget _monitorRow(BuildContext context, IconData icon, String value) {
-    final style = Theme.of(context).textTheme.bodySmall;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(value, style: style),
-        const SizedBox(width: 4),
-        Icon(icon, size: 14),
-      ],
-    );
-  }
-
   /// A button showing the [current] code (or the raw code if unknown).
   /// Tapping it opens a row, shown over the other widgets right of the
   /// button, with the other [codes] to choose from. A tap anywhere else
@@ -428,11 +426,72 @@ class _AirconPanelState extends State<AirconPanel> {
     // The widgets are always shown, with the last known values (or
     // placeholders before the first load). A reload error is displayed over
     // them.
-    return Stack(
+    final panel = Stack(
       alignment: Alignment.center,
       children: [_buildContent(context), _buildErrorOverlay(context)],
     );
+
+    return widget.builder(context, panel, _buildReadings(context));
   }
+
+  /// One row of readings: room temp, heat exchanger temp and fan speed on the
+  /// left; compressor frequency and outdoor temp on the right.
+  Widget _buildReadings(BuildContext context) {
+    final monitor = _monitor;
+    final settings = widget.settings;
+
+    final String roomTemp;
+    final rawRoomTemp = monitor?.rawRoomTemp;
+    if (rawRoomTemp != null) {
+      roomTemp = (rawRoomTemp - widget.aircon.roomTempOffset).toStringAsFixed(
+        1,
+      );
+    } else {
+      roomTemp = _placeholder;
+    }
+
+    String value(double? v) {
+      if (v == null) return _placeholder;
+      return v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1);
+    }
+
+    final style = Theme.of(context).textTheme.bodySmall;
+
+    // An icon followed by the value and unit.
+    Widget reading(IconData icon, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14),
+        const SizedBox(width: 2),
+        Text(text, style: style),
+      ],
+    );
+
+    return Row(
+      // Space between readings only, none at the edges.
+      spacing: 5,
+      children: [
+        // Left aligned.
+        if (settings.showRoomTemp) reading(Icons.thermostat, '$roomTemp °C'),
+        if (settings.showHeatExchangerTemp)
+          reading(Icons.reorder, '${value(monitor?.heatExchangerTemp)} °C'),
+        if (settings.showFanSpeed)
+          reading(Symbols.mode_fan, value(monitor?.fan)),
+
+        const Spacer(),
+
+        // Right aligned.
+        if (settings.showCompressorFreq)
+          reading(Symbols.hvac, '${value(monitor?.compressorFreq)} Hz'),
+        if (settings.showOutdoorTemp)
+          reading(Icons.chalet, '${value(monitor?.outsideTemp)} °C'),
+      ],
+    );
+  }
+
+  // Shown instead of a reading: "..." while loading, "--" if unavailable.
+  String get _placeholder =>
+      _monitor == null && _monitorError == null ? '...' : '--';
 
   /// The reload error, centered over the panel. Touches go through it, so
   /// the buttons below stay usable.
@@ -488,26 +547,6 @@ class _AirconPanelState extends State<AirconPanel> {
         step;
     final clampedSliderTemp = sliderTemp.clamp(minTemp, maxTemp);
 
-    final monitor = _monitor;
-    final rawRoomTemp = monitor?.rawRoomTemp;
-    final String roomTemp;
-    if (monitor == null) {
-      roomTemp = _monitorError == null ? '...' : '--';
-    } else if (rawRoomTemp == null) {
-      roomTemp = '--';
-    } else {
-      roomTemp = (rawRoomTemp - widget.aircon.roomTempOffset).toStringAsFixed(
-        1,
-      );
-    }
-
-    String monitorValue(double? value) {
-      if (value == null) {
-        return monitor == null && _monitorError == null ? '...' : '--';
-      }
-      return value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1);
-    }
-
     // Reload button, disabled and showing a loader while reloading.
     // Using an IconButton in both states keeps the same footprint.
     final reloadButton = IconButton(
@@ -537,8 +576,7 @@ class _AirconPanelState extends State<AirconPanel> {
         children: [
           // Three cells: the side cells are 3/4 as wide as the center one,
           // which keeps the center cell centered.
-          // IntrinsicHeight gives the cells the height of the tallest one, so
-          // the right cell can center its readings vertically.
+          // IntrinsicHeight gives the cells the height of the tallest one.
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -633,18 +671,6 @@ class _AirconPanelState extends State<AirconPanel> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Room temp: thermometer icon, then the value and unit.
-                      if (widget.settings.showRoomTemp) ...[
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.thermostat, size: 16),
-                            Text('$roomTemp °C'),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
                       // Set temp: big value followed by a small unit. Both are
                       // in the same text, so they share the same baseline.
                       Text.rich(
@@ -664,53 +690,12 @@ class _AirconPanelState extends State<AirconPanel> {
                   ),
                 ),
 
-                // Right cell: reload and monitor readings.
+                // Right cell: reload button, top right.
                 Expanded(
                   flex: 3,
-                  child: Column(
-                    children: [
-                      // Reload button, top right.
-                      Align(alignment: Alignment.topRight, child: reloadButton),
-
-                      // Readings, right-aligned and vertically centered in the
-                      // space below the reload button.
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              // Each reading: value and unit, then the icon.
-                              if (widget.settings.showOutdoorTemp)
-                                _monitorRow(
-                                  context,
-                                  Icons.chalet,
-                                  '${monitorValue(monitor?.outsideTemp)} °C',
-                                ),
-                              if (widget.settings.showCompressorFreq)
-                                _monitorRow(
-                                  context,
-                                  Symbols.hvac,  // Icons.heat_pump
-                                  '${monitorValue(monitor?.compressorFreq)} Hz',
-                                ),
-                              if (widget.settings.showHeatExchangerTemp)
-                                _monitorRow(
-                                  context,
-                                  Icons.reorder,
-                                  '${monitorValue(monitor?.heatExchangerTemp)} °C',
-                                ),
-                              if (widget.settings.showFanSpeed)
-                                _monitorRow(
-                                  context,
-                                  Symbols.mode_fan,
-                                  monitorValue(monitor?.fan),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: reloadButton,
                   ),
                 ),
               ],

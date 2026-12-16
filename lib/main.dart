@@ -107,9 +107,33 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
     );
   }
 
+  /// An aircon panel in a frame, with its readings under the frame.
+  Widget _buildAircon(BuildContext context, Aircon aircon) {
+    return AirconPanel(
+      // A new key recreates the panel when the host changes, so it talks to
+      // the new address.
+      key: ValueKey('${aircon.id}@${aircon.host}'),
+      aircon: aircon,
+      settings: widget.settings,
+      reload: _reload,
+      builder: (context, panel, readings) => IntrinsicWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildFrame(context, panel),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: readings,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Thin rounded frame around an aircon panel, raised at Material 3
   /// elevation level 3 (6dp).
-  Widget _buildFrame(BuildContext context, Aircon aircon) {
+  Widget _buildFrame(BuildContext context, Widget panel) {
     final colors = Theme.of(context).colorScheme;
     return Material(
       color: colors.onInverseSurface,
@@ -122,14 +146,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: AirconPanel(
-          // A new key recreates the panel when the host changes, so it
-          // talks to the new address.
-          key: ValueKey('${aircon.id}@${aircon.host}'),
-          aircon: aircon,
-          settings: widget.settings,
-          reload: _reload,
-        ),
+        child: panel,
       ),
     );
   }
@@ -157,7 +174,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                         ),
                         // Builder: the frame reads the aircon's theme.
                         child: Builder(
-                          builder: (context) => _buildFrame(context, aircon),
+                          builder: (context) => _buildAircon(context, aircon),
                         ),
                       ),
                   ],
