@@ -65,29 +65,14 @@ const selectableModes = ['4', '3', '6', '2'];
   }
 }
 
-/// Icon and name of a fan direction (`f_dir`) code, or null if the code is
-/// unknown.
-({IconData icon, String name})? fanDirDisplay(String? dir) {
-  switch (dir) {
-    case '0':
-      return (icon: Symbols.sync_disabled, name: 'Swing off');
-    case '1':
-      return (icon: Symbols.height, name: 'Vertical swing');
-    case '2':
-      return (icon: Symbols.arrows_outward, name: 'Horizontal swing');
-    case '3':
-      return (icon: Symbols.drag_pan, name: 'Vertical and horizontal swing');
-    default:
-      return null;
-  }
-}
+/// Bits of the fan direction (`f_dir`) code: 0 is no swing, 1 vertical swing,
+/// 2 horizontal swing, 3 both.
+const verticalSwingBit = 1;
+const horizontalSwingBit = 2;
 
 /// Fan rate codes the user can select, in display order: auto, silence, then
 /// levels 1 to 5.
 const selectableFanRates = ['A', 'B', '3', '4', '5', '6', '7'];
-
-/// Fan direction codes the user can select, in display order.
-const selectableFanDirs = ['0', '1', '2', '3'];
 
 /// Icon and name of a code, or null if the code is unknown.
 typedef Display = ({IconData icon, String name})? Function(String? code);
@@ -182,11 +167,9 @@ class _AirconPanelState extends State<AirconPanel> {
   String? _shownFanRate;
   String? _shownFanDir;
 
-  // Open and close the popup rows of selectable modes, fan rates and fan
-  // directions.
+  // Open and close the popup rows of selectable modes and fan rates.
   final _modeMenu = MenuController();
   final _fanRateMenu = MenuController();
-  final _fanDirMenu = MenuController();
 
   @override
   void initState() {
@@ -361,15 +344,40 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
-  /// Called when a fan direction is picked: sets the aircon's fan direction.
-  Future<void> _setFanDir(String dir) async {
+  /// The swing bits of a fan direction code (0 if the code is unknown).
+  int _swingBits(String? dir) => int.tryParse(dir ?? '') ?? 0;
+
+  /// Called by the swing buttons: flips the [bit] (vertical or horizontal)
+  /// of the aircon's fan direction, and keeps the other one unchanged.
+  Future<void> _toggleSwing(int bit) async {
     if (_busy) return;
     final previousDir = _shownFanDir;
+    final newDir = (_swingBits(_shownFanDir ?? _info?.fanDir) ^ bit).toString();
 
-    setState(() => _shownFanDir = dir);
+    setState(() => _shownFanDir = newDir);
     await _send(
-      () => _api.setControl(fanDir: dir),
+      () => _api.setControl(fanDir: newDir),
       restore: () => _shownFanDir = previousDir,
+    );
+  }
+
+  /// An on/off button, highlighted when [isOn].
+  Widget _buildToggleButton({
+    required IconData icon,
+    required String tooltip,
+    required bool isOn,
+    required VoidCallback onToggle,
+  }) {
+    return IconButton(
+      icon: Icon(icon, size: 24),
+      tooltip: tooltip,
+      isSelected: isOn,
+      style: isOn
+          ? IconButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            )
+          : null,
+      onPressed: _busy || _info == null ? null : onToggle,
     );
   }
 
@@ -530,6 +538,11 @@ class _AirconPanelState extends State<AirconPanel> {
   Widget _buildContent(BuildContext context) {
     final info = _info;
 
+    // Swing buttons state, from the shown (or read) fan direction.
+    final swingBits = _swingBits(_shownFanDir ?? info?.fanDir);
+    final verticalOn = swingBits & verticalSwingBit != 0;
+    final horizontalOn = swingBits & horizontalSwingBit != 0;
+
     // The temp can't be changed while a change is in progress, or
     // when the aircon reports no numeric set temp (e.g. fan mode, or
     // nothing loaded yet).
@@ -599,7 +612,18 @@ class _AirconPanelState extends State<AirconPanel> {
                 flex: 1,
                 child: Column(
                   children: [
-                    const Icon(Symbols.mode_fan, size: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        const Icon(Symbols.mode_fan, size: 16),
+                        _buildToggleButton(
+                          icon: Symbols.height,
+                          tooltip: 'Vertical swing',
+                          isOn: verticalOn,
+                          onToggle: () => _toggleSwing(verticalSwingBit),
+                        ),
+                      ],
+                    ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
@@ -611,13 +635,11 @@ class _AirconPanelState extends State<AirconPanel> {
                           fallbackTooltip: 'Fan rate',
                           onPick: _setFanRate,
                         ),
-                        _buildChoiceMenu(
-                          controller: _fanDirMenu,
-                          codes: selectableFanDirs,
-                          current: _shownFanDir ?? info?.fanDir,
-                          display: fanDirDisplay,
-                          fallbackTooltip: 'Fan direction',
-                          onPick: _setFanDir,
+                        _buildToggleButton(
+                          icon: Symbols.arrow_range,
+                          tooltip: 'Horizontal swing',
+                          isOn: horizontalOn,
+                          onToggle: () => _toggleSwing(horizontalSwingBit),
                         ),
                       ],
                     ),
