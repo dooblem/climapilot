@@ -37,6 +37,12 @@ class MainApp extends StatelessWidget {
 /// Period of the automatic reload, while the app is active.
 const Duration autoReloadPeriod = Duration(seconds: 30);
 
+/// Widest an aircon frame gets; narrower screens shrink it.
+const double maxAirconWidth = 340;
+
+/// Space kept on each side of an aircon frame on narrow screens.
+const double airconSideMargin = 8;
+
 class ControlInfoPage extends StatefulWidget {
   final AppSettings settings;
 
@@ -109,16 +115,21 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
   }
 
   /// An aircon panel in a frame, with its readings under the frame.
-  Widget _buildAircon(BuildContext context, Aircon aircon) {
-    return AirconPanel(
-      // A new key recreates the panel when the host changes, so it talks to
-      // the new address.
-      key: ValueKey('${aircon.id}@${aircon.host}'),
-      aircon: aircon,
-      settings: widget.settings,
-      reload: _reload,
-      builder: (context, panel, readings) => IntrinsicWidth(
-        child: Column(
+  Widget _buildAircon(Aircon aircon) {
+    // Full screen width minus the side margins, up to a maximum.
+    final width = (MediaQuery.sizeOf(context).width - 2 * airconSideMargin)
+        .clamp(0.0, maxAirconWidth);
+
+    return SizedBox(
+      width: width,
+      child: AirconPanel(
+        // A new key recreates the panel when the host changes, so it talks to
+        // the new address.
+        key: ValueKey('${aircon.id}@${aircon.host}'),
+        aircon: aircon,
+        settings: widget.settings,
+        reload: _reload,
+        builder: (context, panel, readings) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildFrame(context, panel),
@@ -146,7 +157,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         child: panel,
       ),
     );
@@ -161,25 +172,21 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Wrap(
-                  spacing: 48,
-                  runSpacing: 32,
-                  children: [
-                    for (final aircon in aircons)
-                      // Each aircon has its own color theme, in the current
-                      // light or dark brightness.
-                      Theme(
-                        data: aircon.colorSeed.theme(
-                          Theme.of(context).brightness,
-                        ),
-                        // Builder: the frame reads the aircon's theme.
-                        child: Builder(
-                          builder: (context) => _buildAircon(context, aircon),
-                        ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 48,
+                runSpacing: 32,
+                children: [
+                  for (final aircon in aircons)
+                    // Each aircon has its own color theme, in the current
+                    // light or dark brightness.
+                    Theme(
+                      data: aircon.colorSeed.theme(
+                        Theme.of(context).brightness,
                       ),
-                  ],
-                ),
+                      child: _buildAircon(aircon),
+                    ),
+                ],
               ),
 
               if (aircons.isEmpty)

@@ -565,176 +565,169 @@ class _AirconPanelState extends State<AirconPanel> {
       onPressed: _reloading ? null : () => _reload(force: true),
     );
 
-    // Fixed width (the width of the -/slider/+ row), so the three cells
-    // above it can share it.
-    return SizedBox(
-      width: 296,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Three cells: the side cells are 3/4 as wide as the center one,
-          // which keeps the center cell centered.
-          // IntrinsicHeight gives the cells the height of the tallest one.
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Left cell: fan info, the fan icon, then the fan rate and the
-                // fan direction buttons.
-                Expanded(
-                  flex: 1,
-                  child: Column(
-                    children: [
-                      const Icon(Symbols.mode_fan, size: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _buildChoiceMenu(
-                            controller: _fanRateMenu,
-                            codes: selectableFanRates,
-                            current: _shownFanRate ?? info?.fanRate,
-                            display: fanRateDisplay,
-                            fallbackTooltip: 'Fan rate',
-                            onPick: _setFanRate,
-                          ),
-                          _buildChoiceMenu(
-                            controller: _fanDirMenu,
-                            codes: selectableFanDirs,
-                            current: _shownFanDir ?? info?.fanDir,
-                            display: fanDirDisplay,
-                            fallbackTooltip: 'Fan direction',
-                            onPick: _setFanDir,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Center cell: name and temps.
-                Expanded(
-                  flex: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        widget.aircon.name,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Set temp: big value followed by a small unit. Both are
-                      // in the same text, so they share the same baseline.
-                      Text.rich(
-                        TextSpan(
-                          text: info?.setTemp ?? '...',
-                          style: Theme.of(context).textTheme.headlineLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                          children: [
-                            TextSpan(
-                              text: ' °C',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Right cell: mode and power buttons on top, reload button
-                // below them.
-                Expanded(
-                  flex: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Mode button, or the raw value if the mode is
-                          // unknown.
-                          _buildChoiceMenu(
-                            controller: _modeMenu,
-                            codes: selectableModes,
-                            current: currentMode,
-                            display: modeDisplay,
-                            fallbackTooltip: 'Mode',
-                            onPick: _setMode,
-                          ),
-
-                          // Power button: outlined when off, filled when the
-                          // aircon is on.
-                          IconButton.outlined(
-                            isSelected: isOn,
-                            icon: const Icon(Icons.power_settings_new),
-                            style: isOn
-                                ? IconButton.styleFrom(
-                                    backgroundColor: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                    foregroundColor: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary,
-                                  )
-                                : null,
-                            tooltip: isOn ? 'Power off' : 'Power on',
-                            onPressed: _busy || info == null
-                                ? null
-                                : () => _togglePower(info),
-                          ),
-                        ],
-                      ),
-
-                      // The reload button is smaller than the power button:
-                      // center it in a box of the same size, so they align.
-                      SizedBox.square(
-                        dimension: 48,
-                        child: Center(child: reloadButton),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // -/+ buttons to change the set temp by one step (0.5 or 1 degree),
-          // with a slider in between.
-          Row(
-            mainAxisSize: MainAxisSize.min,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Three cells: the side cells are 3/4 as wide as the center one,
+        // which keeps the center cell centered.
+        // IntrinsicHeight gives the cells the height of the tallest one.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              IconButton.filled(
-                icon: const Icon(Icons.remove),
-                tooltip: '-${_formatStep(step)}°',
-                onPressed: canChange ? () => _changeTemp(-step) : null,
-              ),
-              SizedBox(
-                width: 200,
-                child: Slider(
-                  value: clampedSliderTemp,
-                  min: minTemp,
-                  max: maxTemp,
-                  divisions: ((maxTemp - minTemp) / step).round(),
-                  label: clampedSliderTemp.toStringAsFixed(step == 1 ? 0 : 1),
-                  // Only moves the handle on screen. The command is sent once,
-                  // when the handle is released.
-                  onChanged: canChange
-                      ? (value) => setState(() => _shownTemp = value)
-                      : null,
-                  onChangeEnd: canChange ? _setTemp : null,
+              // Left cell: fan info, the fan icon, then the fan rate and the
+              // fan direction buttons.
+              Expanded(
+                flex: 1,
+                child: Column(
+                  children: [
+                    const Icon(Symbols.mode_fan, size: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _buildChoiceMenu(
+                          controller: _fanRateMenu,
+                          codes: selectableFanRates,
+                          current: _shownFanRate ?? info?.fanRate,
+                          display: fanRateDisplay,
+                          fallbackTooltip: 'Fan rate',
+                          onPick: _setFanRate,
+                        ),
+                        _buildChoiceMenu(
+                          controller: _fanDirMenu,
+                          codes: selectableFanDirs,
+                          current: _shownFanDir ?? info?.fanDir,
+                          display: fanDirDisplay,
+                          fallbackTooltip: 'Fan direction',
+                          onPick: _setFanDir,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              IconButton.filled(
-                icon: const Icon(Icons.add),
-                tooltip: '+${_formatStep(step)}°',
-                onPressed: canChange ? () => _changeTemp(step) : null,
+
+              // Center cell: name and temps.
+              Expanded(
+                flex: 1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      widget.aircon.name,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Set temp: big value followed by a small unit. Both are
+                    // in the same text, so they share the same baseline.
+                    Text.rich(
+                      TextSpan(
+                        text: info?.setTemp ?? '...',
+                        style: Theme.of(context).textTheme.headlineLarge
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                        children: [
+                          TextSpan(
+                            text: ' °C',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Right cell: mode and power buttons on top, reload button
+              // below them.
+              Expanded(
+                flex: 1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Mode button, or the raw value if the mode is
+                        // unknown.
+                        _buildChoiceMenu(
+                          controller: _modeMenu,
+                          codes: selectableModes,
+                          current: currentMode,
+                          display: modeDisplay,
+                          fallbackTooltip: 'Mode',
+                          onPick: _setMode,
+                        ),
+
+                        // Power button: outlined when off, filled when the
+                        // aircon is on.
+                        IconButton.outlined(
+                          isSelected: isOn,
+                          icon: const Icon(Icons.power_settings_new),
+                          style: isOn
+                              ? IconButton.styleFrom(
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .primary,
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
+                                )
+                              : null,
+                          tooltip: isOn ? 'Power off' : 'Power on',
+                          onPressed: _busy || info == null
+                              ? null
+                              : () => _togglePower(info),
+                        ),
+                      ],
+                    ),
+
+                    // The reload button is smaller than the power button:
+                    // center it in a box of the same size, so they align.
+                    SizedBox.square(
+                      dimension: 48,
+                      child: Center(child: reloadButton),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+
+        // -/+ buttons to change the set temp by one step (0.5 or 1 degree),
+        // with a slider in between.
+        Row(
+          children: [
+            IconButton.filled(
+              icon: const Icon(Icons.remove),
+              tooltip: '-${_formatStep(step)}°',
+              onPressed: canChange ? () => _changeTemp(-step) : null,
+            ),
+            Expanded(
+              child: Slider(
+                value: clampedSliderTemp,
+                min: minTemp,
+                max: maxTemp,
+                divisions: ((maxTemp - minTemp) / step).round(),
+                label: clampedSliderTemp.toStringAsFixed(step == 1 ? 0 : 1),
+                // Only moves the handle on screen. The command is sent once,
+                // when the handle is released.
+                onChanged: canChange
+                    ? (value) => setState(() => _shownTemp = value)
+                    : null,
+                onChangeEnd: canChange ? _setTemp : null,
+              ),
+            ),
+            IconButton.filled(
+              icon: const Icon(Icons.add),
+              tooltip: '+${_formatStep(step)}°',
+              onPressed: canChange ? () => _changeTemp(step) : null,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
