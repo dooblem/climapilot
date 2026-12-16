@@ -369,14 +369,15 @@ class _AirconPanelState extends State<AirconPanel> {
     required VoidCallback onToggle,
   }) {
     return IconButton(
-      icon: Icon(icon, size: 24),
+      icon: Icon(icon),
       tooltip: tooltip,
       isSelected: isOn,
-      style: isOn
-          ? IconButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            )
-          : null,
+      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(
+        backgroundColor: isOn
+            ? Theme.of(context).colorScheme.primaryContainer
+            : null,
+      ),
       onPressed: _busy || _info == null ? null : onToggle,
     );
   }
@@ -419,10 +420,9 @@ class _AirconPanelState extends State<AirconPanel> {
         ),
       ],
       child: IconButton(
-        icon: shown != null
-            ? Icon(shown.icon, size: 24)
-            : Text(current ?? '...'),
+        icon: shown != null ? Icon(shown.icon) : Text(current ?? '...'),
         tooltip: shown?.name ?? fallbackTooltip,
+        visualDensity: VisualDensity.compact,
         onPressed: _busy || _info == null
             ? null
             : () => controller.isOpen ? controller.close() : controller.open(),
@@ -611,11 +611,23 @@ class _AirconPanelState extends State<AirconPanel> {
               Expanded(
                 flex: 1,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Symbols.mode_fan, size: 16),
+                        // A disabled button, so the icon takes exactly the
+                        // same space as the buttons, but keeps the normal
+                        // icon color.
+                        IconButton(
+                          icon: const Icon(Symbols.mode_fan, fill: 1),
+                          visualDensity: VisualDensity.compact,
+                          style: IconButton.styleFrom(
+                            disabledForegroundColor: IconTheme.of(context)
+                                .color,
+                          ),
+                          onPressed: null,
+                        ),
                         _buildToggleButton(
                           icon: Symbols.height,
                           tooltip: 'Vertical swing',
@@ -625,7 +637,7 @@ class _AirconPanelState extends State<AirconPanel> {
                       ],
                     ),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         _buildChoiceMenu(
                           controller: _fanRateMenu,
