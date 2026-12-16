@@ -24,6 +24,7 @@ class MainApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => MaterialApp(
+        title: "ClimaPilot",
         theme: ColorSeed.baseline.theme(Brightness.light),
         darkTheme: ColorSeed.baseline.theme(Brightness.dark),
         themeMode: settings.darkMode ? ThemeMode.dark : ThemeMode.light,
