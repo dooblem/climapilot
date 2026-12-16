@@ -46,7 +46,10 @@ const selectableModes = ['4', '3', '6', '2'];
     case 'A':
       return (icon: Symbols.rotate_auto, name: 'Auto');
     case 'B':
-      return (icon: Symbols.park, name: 'Silence'); // other possible icons: snooze, dark mode
+      return (
+        icon: Symbols.park,
+        name: 'Silence',
+      ); // other possible icons: snooze, dark mode
     case '3':
       return (icon: Symbols.counter_1, name: 'Level 1');
     case '4':
@@ -551,13 +554,21 @@ class _AirconPanelState extends State<AirconPanel> {
     // match the empty margin around the refresh glyph, otherwise it looks
     // bigger than the icon.
     const reloadIconSize = 20.0;
+
+    // Faded color, so the reload control stays discreet.
+    final reloadColor = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.3);
     final reloadButton = IconButton(
+      color: reloadColor,
       icon: SizedBox.square(
         dimension: reloadIconSize,
         child: _reloading
-            ? const Padding(
-                padding: EdgeInsets.all(2.5),
-                child: CircularProgressIndicator(strokeWidth: 2),
+            ? Padding(
+                padding: const EdgeInsets.all(2.5),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: reloadColor,
+                ),
               )
             : const FittedBox(child: Icon(Icons.refresh)),
       ),
