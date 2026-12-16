@@ -41,7 +41,7 @@ const Duration autoReloadPeriod = Duration(seconds: 30);
 const double maxAirconWidth = 340;
 
 /// Space kept on each side of an aircon frame on narrow screens.
-const double airconSideMargin = 8;
+const double airconSideMargin = 2;
 
 class ControlInfoPage extends StatefulWidget {
   final AppSettings settings;
@@ -157,7 +157,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: panel,
       ),
     );
