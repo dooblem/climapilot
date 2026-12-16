@@ -547,13 +547,20 @@ class _AirconPanelState extends State<AirconPanel> {
 
     // Reload button, disabled and showing a loader while reloading.
     // Using an IconButton in both states keeps the same footprint.
+    // The icon and the loader share the same box. The loader is inset to
+    // match the empty margin around the refresh glyph, otherwise it looks
+    // bigger than the icon.
+    const reloadIconSize = 20.0;
     final reloadButton = IconButton(
-      icon: _reloading
-          ? const SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(strokeWidth: 3),
-            )
-          : const Icon(Icons.refresh),
+      icon: SizedBox.square(
+        dimension: reloadIconSize,
+        child: _reloading
+            ? const Padding(
+                padding: EdgeInsets.all(2.5),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const FittedBox(child: Icon(Icons.refresh)),
+      ),
       tooltip: 'Reload',
       // 4 px padding around the icon; the minimum size and the tap target
       // padding are removed, otherwise they would keep the button at 40/48 px.
