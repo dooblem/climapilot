@@ -361,7 +361,7 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
-  /// An on/off button, highlighted when [isOn].
+  /// An on/off button: outlined when off, highlighted when [isOn].
   Widget _buildToggleButton({
     required IconData icon,
     required String tooltip,
@@ -377,6 +377,10 @@ class _AirconPanelState extends State<AirconPanel> {
         backgroundColor: isOn
             ? Theme.of(context).colorScheme.primaryContainer
             : null,
+        // Same border as IconButton.outlined.
+        side: isOn
+            ? null
+            : BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       onPressed: _busy || _info == null ? null : onToggle,
     );
@@ -419,7 +423,7 @@ class _AirconPanelState extends State<AirconPanel> {
           ],
         ),
       ],
-      child: IconButton(
+      child: IconButton.filledTonal(
         icon: shown != null ? Icon(shown.icon) : Text(current ?? '...'),
         tooltip: shown?.name ?? fallbackTooltip,
         visualDensity: VisualDensity.compact,
@@ -622,12 +626,9 @@ class _AirconPanelState extends State<AirconPanel> {
                         IconButton(
                           icon: const Icon(Symbols.mode_fan, fill: 1),
                           visualDensity: VisualDensity.compact,
-                          style: IconButton.styleFrom(
-                            disabledForegroundColor: IconTheme.of(context)
-                                .color,
-                          ),
                           onPressed: null,
                         ),
+                        // FAN Vertical swing
                         _buildToggleButton(
                           icon: Symbols.height,
                           tooltip: 'Vertical swing',
@@ -639,6 +640,7 @@ class _AirconPanelState extends State<AirconPanel> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // FAN rate/speed
                         _buildChoiceMenu(
                           controller: _fanRateMenu,
                           codes: selectableFanRates,
@@ -647,6 +649,7 @@ class _AirconPanelState extends State<AirconPanel> {
                           fallbackTooltip: 'Fan rate',
                           onPick: _setFanRate,
                         ),
+                        // FAN Horizontal swing
                         _buildToggleButton(
                           icon: Symbols.arrow_range,
                           tooltip: 'Horizontal swing',
