@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'aircon.dart';
 import 'app_settings.dart';
 import 'daikin_api.dart';
+import 'spinning_fan_icon.dart';
 
 /// A non-forced reload is ignored if the previous one is more recent than
 /// this. Protects the aircon from being polled too often when the OS sends
@@ -502,6 +503,10 @@ class _AirconPanelState extends State<AirconPanel> {
     );
   }
 
+  // The aircon operates when both the fan and the compressor are running.
+  bool get _isOperating =>
+      (_monitor?.fan ?? 0) > 10 && (_monitor?.compressorFreq ?? 0) > 2;
+
   // Shown instead of a reading: "..." while loading, "--" if unavailable.
   String get _placeholder =>
       _monitor == null && _monitorError == null ? '...' : '--';
@@ -622,9 +627,9 @@ class _AirconPanelState extends State<AirconPanel> {
                       children: [
                         // A disabled button, so the icon takes exactly the
                         // same space as the buttons, but keeps the normal
-                        // icon color.
+                        // icon color. It spins while the aircon operates.
                         IconButton(
-                          icon: const Icon(Symbols.mode_fan, fill: 1),
+                          icon: SpinningFanIcon(spinning: _isOperating),
                           visualDensity: VisualDensity.compact,
                           onPressed: null,
                         ),
