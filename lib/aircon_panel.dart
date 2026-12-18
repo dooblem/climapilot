@@ -268,7 +268,7 @@ class _AirconPanelState extends State<AirconPanel> {
       if (mounted) {
         if (restore != null) setState(restore);
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+            .showSnackBar(SnackBar(content: Text('Error: ${describeError(e)}')));
       }
     } finally {
       if (mounted) {
@@ -519,6 +519,8 @@ class _AirconPanelState extends State<AirconPanel> {
     final error = _infoError ?? _monitorError;
     if (error == null) return const SizedBox.shrink();
 
+    debugPrint(error.toString());
+
     final colors = Theme.of(context).colorScheme;
     return Positioned.fill(
       child: IgnorePointer(
@@ -530,7 +532,7 @@ class _AirconPanelState extends State<AirconPanel> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              'Error: $error',
+              'Error: ${describeError(error)}',
               textAlign: TextAlign.center,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,

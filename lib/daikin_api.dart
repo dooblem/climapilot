@@ -321,6 +321,28 @@ class DaikinApi {
   void close() => _client.close(force: true);
 }
 
+// English texts for common errno values (Linux/Android); the OS message is localized.
+const _errnoMessages = {
+  101: 'Network is unreachable',
+  104: 'Connection reset by peer',
+  110: 'Connection timed out',
+  111: 'Connection refused',
+  112: 'Host is down',
+  113: 'No route to host',
+};
+
+/// One-line description of [error], without the duplicated OS message.
+String describeError(Object error) {
+  if (error is SocketException) {
+    final os = error.osError;
+    // Fall back to the OS (possibly localized) text for unknown codes
+    final reason = _errnoMessages[os?.errorCode] ?? os?.message ?? error.message;
+    final host = error.address?.host;
+    return host == null ? reason : '$reason ($host)';
+  }
+  return error.toString();
+}
+
 /// Error reported by the aircon itself (not retried).
 class _ApiException extends HttpException {
   const _ApiException(super.message);
