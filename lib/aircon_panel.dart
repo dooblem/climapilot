@@ -208,7 +208,14 @@ class _AirconPanelState extends State<AirconPanel> {
     setState(() => _reloading = true);
     try {
       await _reloadControl();
-      await _reloadMonitor();
+      final settings = widget.settings;
+      if (settings.showRoomTemp ||
+          settings.showHeatExchangerTemp ||
+          settings.showFanSpeed ||
+          settings.showCompressorFreq ||
+          settings.showOutdoorTemp) {
+        await _reloadMonitor();
+      }
     } finally {
       // Always stop the loader, even if a reload step throws
       if (mounted) setState(() => _reloading = false);
