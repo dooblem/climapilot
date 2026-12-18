@@ -227,8 +227,29 @@ class DaikinApi {
     await _get('/aircon/set_control_info', settings);
   }
 
-  /// Performs a GET request and parses the `key=value,key=value` response.
+  /// Performs a GET request, retrying once if the connection fails.
+  ///
+  /// The OS/Flutter TCP stack sometimes closes the connection early
+  /// ("Connection closed before full header was received"). A second
+  /// attempt usually succeeds. All requests are idempotent, so retrying is safe.
   Future<Map<String, String>> _get(
+    String path, [
+    Map<String, String>? query,
+  ]) async {
+    try {
+      return await _getOnce(path, query);
+    } on _ApiException {
+      // The aircon answered with an error: retrying won't help.
+      rethrow;
+    } on HttpException catch (e) {
+      debugPrint('[daikin $host] retrying after: $e');
+      return await _getOnce(path, query);
+    }
+  }
+
+  /// Performs a single GET request and parses the `key=value,key=value`
+  /// response.
+  Future<Map<String, String>> _getOnce(
     String path, [
     Map<String, String>? query,
   ]) async {
