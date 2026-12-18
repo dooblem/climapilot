@@ -321,8 +321,6 @@ class _AirconPanelState extends State<AirconPanel> {
   /// [mode]. The row closes itself when a button is pressed.
   Future<void> _setMode(String mode) async {
     if (_busy) return;
-    final previousMode = _shownMode;
-
     setState(() => _shownMode = mode);
     await _send(
       () => _api.setControl(mode: mode)
@@ -332,8 +330,6 @@ class _AirconPanelState extends State<AirconPanel> {
   /// Called when a fan rate is picked: sets the aircon's fan rate.
   Future<void> _setFanRate(String rate) async {
     if (_busy) return;
-    final previousRate = _shownFanRate;
-
     setState(() => _shownFanRate = rate);
     await _send(
       () => _api.setControl(fanRate: rate)
@@ -347,7 +343,6 @@ class _AirconPanelState extends State<AirconPanel> {
   /// of the aircon's fan direction, and keeps the other one unchanged.
   Future<void> _toggleSwing(int bit) async {
     if (_busy) return;
-    final previousDir = _shownFanDir;
     final newDir = (_swingBits(_shownFanDir ?? _info?.fanDir) ^ bit).toString();
 
     setState(() => _shownFanDir = newDir);
