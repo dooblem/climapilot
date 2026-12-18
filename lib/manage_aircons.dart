@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'aircon.dart';
 import 'app_settings.dart';
+import 'daikin_api.dart';
 
 /// Lists the configured aircons, with a button to add a new one.
 class ManageAirconsPage extends StatelessWidget {
@@ -81,6 +82,7 @@ class _AirconEditPageState extends State<AirconEditPage> {
   );
   late ColorSeed _colorSeed = widget.aircon?.colorSeed ?? ColorSeed.baseline;
   late bool _halfDegree = widget.aircon?.halfDegree ?? false;
+  bool _testing = false;
 
   @override
   void dispose() {
@@ -106,6 +108,91 @@ class _AirconEditPageState extends State<AirconEditPage> {
       ),
     );
     if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _test() async {
+    if (_testing) return;
+
+    setState(() => _testing = true);
+    final api = DaikinApi(host: _host.text.trim());
+    String controlResult;
+    String monitorResult;
+
+    try {
+      try {
+        await api.getControlInfo();
+        controlResult = 'OK';
+      } catch (error) {
+        controlResult =
+            'FAIL: ${describeError(error)}\n'
+            'Your AirCon might not be supported.';
+      }
+
+      try {
+        await api.getMonitorData();
+        monitorResult = 'OK';
+      } catch (error) {
+        monitorResult = 'WARNING: ${describeError(error)}';
+      }
+    } finally {
+      api.close();
+      if (mounted) setState(() => _testing = false);
+    }
+
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Test results'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'get_control_info',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              _testResultText(controlResult),
+              const SizedBox(height: 16),
+              const Text(
+                'get_monitordata',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              _testResultText(monitorResult),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _testResultText(String result) {
+    final (keyword, color) = switch (result) {
+      'OK' => ('OK', Colors.green),
+      _ when result.startsWith('FAIL:') => ('FAIL', Colors.red),
+      _ when result.startsWith('WARNING:') => ('WARNING', Colors.orange),
+      _ => ('', Colors.transparent),
+    };
+    if (keyword.isEmpty) return Text(result);
+
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: keyword,
+            style: TextStyle(fontWeight: FontWeight.bold, color: color),
+          ),
+          TextSpan(text: result.substring(keyword.length)),
+        ],
+      ),
+    );
   }
 
   Future<void> _delete() async {
@@ -257,7 +344,29 @@ class _AirconEditPageState extends State<AirconEditPage> {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: _save, child: const Text('Save')),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _testing ? null : _test,
+                    child: _testing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Test'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _save,
+                    child: const Text('Save'),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
