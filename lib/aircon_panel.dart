@@ -633,18 +633,6 @@ class _AirconPanelState extends State<AirconPanel> {
                           visualDensity: VisualDensity.compact,
                           onPressed: null,
                         ),
-                        // FAN Vertical swing
-                        _buildToggleButton(
-                          icon: Symbols.height,
-                          tooltip: 'Vertical swing',
-                          isOn: verticalOn,
-                          onToggle: () => _toggleSwing(verticalSwingBit),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
                         // FAN rate/speed
                         _buildChoiceMenu(
                           controller: _fanRateMenu,
@@ -653,6 +641,18 @@ class _AirconPanelState extends State<AirconPanel> {
                           display: fanRateDisplay,
                           fallbackTooltip: 'Fan rate',
                           onPick: _setFanRate,
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // FAN Vertical swing
+                        _buildToggleButton(
+                          icon: Symbols.height,
+                          tooltip: 'Vertical swing',
+                          isOn: verticalOn,
+                          onToggle: () => _toggleSwing(verticalSwingBit),
                         ),
                         // FAN Horizontal swing
                         _buildToggleButton(
