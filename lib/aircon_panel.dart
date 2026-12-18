@@ -257,18 +257,14 @@ class _AirconPanelState extends State<AirconPanel> {
     }
   }
 
-  /// Sends a command to the aircon. If the caller already updated the
-  /// screen, [restore] undoes that update if the command fails.
+  /// Sends a command to the aircon.
   Future<void> _send(
-    Future<void> Function() command, {
-    VoidCallback? restore,
-  }) async {
+    Future<void> Function() command) async {
     setState(() => _busy = true);
     try {
       await command();
     } catch (e) {
       if (mounted) {
-        if (restore != null) setState(restore);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Error: ${describeError(e)}')));
       }
@@ -308,8 +304,7 @@ class _AirconPanelState extends State<AirconPanel> {
   Future<void> _setTemp(double temp) async {
     if (_busy) return;
     await _send(
-      () => _api.setControl(setTemp: temp, tempStep: widget.aircon.tempStep),
-      restore: () => _shownTemp = null,
+      () => _api.setControl(setTemp: temp, tempStep: widget.aircon.tempStep)
     );
   }
 
@@ -320,8 +315,7 @@ class _AirconPanelState extends State<AirconPanel> {
 
     setState(() => _shownPower = !wasOn);
     await _send(
-      () => _api.setControl(power: wasOn ? '0' : '1'),
-      restore: () => _shownPower = wasOn,
+      () => _api.setControl(power: wasOn ? '0' : '1')
     );
   }
 
@@ -333,8 +327,7 @@ class _AirconPanelState extends State<AirconPanel> {
 
     setState(() => _shownMode = mode);
     await _send(
-      () => _api.setControl(mode: mode),
-      restore: () => _shownMode = previousMode,
+      () => _api.setControl(mode: mode)
     );
   }
 
@@ -345,8 +338,7 @@ class _AirconPanelState extends State<AirconPanel> {
 
     setState(() => _shownFanRate = rate);
     await _send(
-      () => _api.setControl(fanRate: rate),
-      restore: () => _shownFanRate = previousRate,
+      () => _api.setControl(fanRate: rate)
     );
   }
 
@@ -362,8 +354,7 @@ class _AirconPanelState extends State<AirconPanel> {
 
     setState(() => _shownFanDir = newDir);
     await _send(
-      () => _api.setControl(fanDir: newDir),
-      restore: () => _shownFanDir = previousDir,
+      () => _api.setControl(fanDir: newDir)
     );
   }
 
