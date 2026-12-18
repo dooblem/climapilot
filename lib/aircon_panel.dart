@@ -528,7 +528,7 @@ class _AirconPanelState extends State<AirconPanel> {
           child: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: colors.errorContainer.withValues(alpha: 0.9),
+              color: colors.errorContainer.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -536,7 +536,7 @@ class _AirconPanelState extends State<AirconPanel> {
               textAlign: TextAlign.center,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.onErrorContainer),
+              style: TextStyle(color: colors.onErrorContainer, fontSize: 13),
             ),
           ),
         ),
