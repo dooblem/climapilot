@@ -273,14 +273,12 @@ class _AirconPanelState extends State<AirconPanel> {
         // Re-enable the buttons as soon as the call is done.
         setState(() => _busy = false);
 
-        // Refresh in background after 1s, to show the aircon's real values.
-        // Restarting the timer on each click gives a single refresh after
-        // a burst of clicks.
+        // Refresh the control info in background after 1s, to show the
+        // aircon's real values. Restarting the timer on each click gives a
+        // single refresh after a burst of clicks.
+        // This does not touch the monitor data nor _lastReload.
         _refreshTimer?.cancel();
-        _refreshTimer = Timer(
-          const Duration(seconds: 1),
-          () => _reload(force: true),
-        );
+        _refreshTimer = Timer(const Duration(seconds: 1), _reloadControl);
       }
     }
   }
