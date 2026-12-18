@@ -96,11 +96,13 @@ class ReloadController {
 }
 
 /// Lays out the two parts of an [AirconPanel]: the controls [panel] and the
-/// monitor [readings] (one row, to be shown under the panel).
+/// monitor [readings] (one row) and the reload [error] line (empty if none),
+/// both to be shown under the panel.
 typedef AirconLayoutBuilder = Widget Function(
   BuildContext context,
   Widget panel,
   Widget readings,
+  Widget error,
 );
 
 /// Shows and controls one aircon.
@@ -439,14 +441,14 @@ class _AirconPanelState extends State<AirconPanel> {
   @override
   Widget build(BuildContext context) {
     // The widgets are always shown, with the last known values (or
-    // placeholders before the first load). A reload error is displayed over
-    // them.
-    final panel = Stack(
-      alignment: Alignment.center,
-      children: [_buildContent(context), _buildErrorOverlay(context)],
+    // placeholders before the first load). A reload error is displayed under
+    // the readings.
+    return widget.builder(
+      context,
+      _buildContent(context),
+      _buildReadings(context),
+      _buildError(context),
     );
-
-    return widget.builder(context, panel, _buildReadings(context));
   }
 
   /// One row of readings: room temp, heat exchanger temp and fan speed on the
@@ -513,31 +515,29 @@ class _AirconPanelState extends State<AirconPanel> {
   String get _placeholder =>
       _monitor == null && _monitorError == null ? '...' : '--';
 
-  /// The reload error, centered over the panel. Touches go through it, so
-  /// the buttons below stay usable.
-  Widget _buildErrorOverlay(BuildContext context) {
+  /// The reload error, as a short text line (2 lines max) with an error
+  /// background, shown under the readings.
+  Widget _buildError(BuildContext context) {
     final error = _infoError ?? _monitorError;
     if (error == null) return const SizedBox.shrink();
 
     debugPrint(error.toString());
 
     final colors = Theme.of(context).colorScheme;
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: colors.errorContainer.withValues(alpha: 0.8),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              'Error: ${describeError(error)}',
-              textAlign: TextAlign.center,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.onErrorContainer, fontSize: 13),
-            ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: colors.errorContainer,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          'Error: ${describeError(error)}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: colors.onErrorContainer,
           ),
         ),
       ),

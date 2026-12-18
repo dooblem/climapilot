@@ -129,7 +129,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
         aircon: aircon,
         settings: widget.settings,
         reload: _reload,
-        builder: (context, panel, readings) => Column(
+        builder: (context, panel, readings, error) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildFrame(context, panel),
@@ -137,6 +137,8 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: readings,
             ),
+            // Full width, like the frame.
+            error,
           ],
         ),
       ),
