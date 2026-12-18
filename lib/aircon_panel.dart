@@ -504,8 +504,9 @@ class _AirconPanelState extends State<AirconPanel> {
   }
 
   // The aircon operates when both the fan and the compressor are running.
+  // lowest fan speed: silence is around 65. but when idle the fan is running at a low speed from time to time (around 35).
   bool get _isOperating =>
-      (_monitor?.fan ?? 0) > 10 && (_monitor?.compressorFreq ?? 0) > 2;
+      (_monitor?.fan ?? 0) > 40 && (_monitor?.compressorFreq ?? 0) > 2;
 
   // Shown instead of a reading: "..." while loading, "--" if unavailable.
   String get _placeholder =>
