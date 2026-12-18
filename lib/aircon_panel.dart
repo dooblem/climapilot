@@ -157,8 +157,8 @@ class _AirconPanelState extends State<AirconPanel> {
   // the value read from the aircon.
   bool? _shownPower;
 
-  // Set temp chosen with the slider, shown until the next refresh. null
-  // means: show the value read from the aircon.
+  // Set temp chosen by the user, shown until the next refresh. null means:
+  // show the value read from the aircon.
   double? _shownTemp;
 
   // Mode chosen by the user, shown until the next refresh. null means: show
@@ -291,9 +291,11 @@ class _AirconPanelState extends State<AirconPanel> {
 
   /// Called by the +/- buttons: changes the set temp by [delta] degrees.
   /// The aircon applies the delta to its own current set temp.
-  Future<void> _changeTemp(double delta) async {
+  Future<void> _changeTemp(ControlInfo info, double delta) async {
     if (_busy) return;
-    setState(() => _shownTemp = null);
+    final currentTemp = _shownTemp ?? double.parse(info.setTemp);
+
+    setState(() => _shownTemp = currentTemp + delta);
     await _send(
       () => _api.setControl(
         setTempDelta: delta,
@@ -688,7 +690,9 @@ class _AirconPanelState extends State<AirconPanel> {
                     // in the same text, so they share the same baseline.
                     Text.rich(
                       TextSpan(
-                        text: info?.setTemp ?? '...',
+                        text: _shownTemp?.toStringAsFixed(1) ??
+                            info?.setTemp ??
+                            '...',
                         style: Theme.of(context).textTheme.headlineLarge
                             ?.copyWith(fontWeight: FontWeight.bold),
                         children: [
@@ -767,7 +771,9 @@ class _AirconPanelState extends State<AirconPanel> {
             IconButton.filled(
               icon: const Icon(Icons.remove),
               tooltip: '-${_formatStep(step)}°',
-              onPressed: canChange ? () => _changeTemp(-step) : null,
+              onPressed: canChange && info != null
+                  ? () => _changeTemp(info, -step)
+                  : null,
             ),
             Expanded(
               child: Slider(
@@ -787,7 +793,9 @@ class _AirconPanelState extends State<AirconPanel> {
             IconButton.filled(
               icon: const Icon(Icons.add),
               tooltip: '+${_formatStep(step)}°',
-              onPressed: canChange ? () => _changeTemp(step) : null,
+              onPressed: canChange && info != null
+                  ? () => _changeTemp(info, step)
+                  : null,
             ),
           ],
         ),
