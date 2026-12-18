@@ -576,7 +576,7 @@ class _AirconPanelState extends State<AirconPanel> {
         step;
     final clampedSliderTemp = sliderTemp.clamp(minTemp, maxTemp);
 
-    // Reload button, disabled and showing a loader while reloading.
+    // Reload button, showing a loader while reloading or sending a command.
     // Using an IconButton in both states keeps the same footprint.
     // The icon and the loader share the same box. The loader is inset to
     // match the empty margin around the refresh glyph, otherwise it looks
@@ -590,7 +590,7 @@ class _AirconPanelState extends State<AirconPanel> {
       color: reloadColor,
       icon: SizedBox.square(
         dimension: reloadIconSize,
-        child: _reloading
+        child: _reloading || _busy
             ? Padding(
                 padding: const EdgeInsets.all(2.5),
                 child: CircularProgressIndicator(
