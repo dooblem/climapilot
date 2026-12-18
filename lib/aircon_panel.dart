@@ -205,7 +205,8 @@ class _AirconPanelState extends State<AirconPanel> {
     _lastReload = DateTime.now();
     setState(() => _reloading = true);
     try {
-      await Future.wait([_reloadControl(), _reloadMonitor()]);
+      await _reloadControl();
+      await _reloadMonitor();
     } finally {
       // Always stop the loader, even if a reload step throws
       if (mounted) setState(() => _reloading = false);

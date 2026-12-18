@@ -108,7 +108,12 @@ class DaikinApi {
   static const Duration retryDelay = Duration(milliseconds: 500);
 
   final String host;
-  final HttpClient _client = HttpClient()..connectionTimeout = timeout;
+  final HttpClient _client = HttpClient()
+    ..connectionTimeout = timeout
+    ..maxConnectionsPerHost = 1
+    ..idleTimeout = Duration.zero
+    ..autoUncompress = false
+    ..userAgent = null;
 
   DaikinApi({required this.host});
 
@@ -223,45 +228,27 @@ class DaikinApi {
   }
 
   /// Performs a GET request and parses the `key=value,key=value` response.
-  ///
-  /// The aircon's Wi-Fi adapter sometimes drops a connection before sending
-  /// any response (typically the first request after being idle), so
-  /// transient network errors are retried a few times.
   Future<Map<String, String>> _get(
     String path, [
     Map<String, String>? query,
   ]) async {
-    for (var attempt = 1; ; attempt++) {
-      try {
-        return await _getOnce(path, query);
-      } on Exception catch (e) {
-        debugPrint('[daikin $host] $path attempt $attempt failed: $e');
-        final transient =
-            e is SocketException ||
-            e is TimeoutException ||
-            (e is HttpException && e is! _ApiException);
-        if (!transient || attempt >= maxAttempts) rethrow;
-        await Future<void>.delayed(retryDelay);
-      }
-    }
-  }
-
-  Future<Map<String, String>> _getOnce(
-    String path,
-    Map<String, String>? query,
-  ) async {
     final uri = Uri.http(host, path, query);
     debugPrint('[daikin $host] -> GET $uri');
+
     final request = await _client.getUrl(uri);
     // The adapter doesn't support keep-alive reliably; reusing a socket it
     // has already closed causes "Connection closed before full header".
     request.persistentConnection = false;
+    request.headers.removeAll(HttpHeaders.acceptEncodingHeader);
     // The aircon answers 403 when the header is sent as lowercase "host",
     // which is dart:io's default.
     request.headers.set('Host', host, preserveHeaderCase: true);
+    request.headers.set('Connection', 'close', preserveHeaderCase: true);
+
     final response = await request.close().timeout(timeout);
     final body = await response.transform(utf8.decoder).join().timeout(timeout);
     debugPrint('[daikin $host] <- ${response.statusCode} $body');
+    
     if (response.statusCode != HttpStatus.ok) {
       throw _ApiException('HTTP ${response.statusCode} for $path');
     }
