@@ -142,7 +142,26 @@ class DaikinApi {
   */
 
   Future<MonitorData> getMonitorData() async {
-    final values = await _get('/aircon/get_monitordata');
+    final Map<String, String> values;
+    try {
+      values = await _get('/aircon/get_monitordata');
+    } catch (error) {
+      debugPrint(
+        '[daikin $host] monitor data unavailable: ${describeError(error)}',
+      );
+      return const MonitorData(
+        fan: null,
+        fanAngle: null,
+        rawRoomTemp: null,
+        targetTemp: null,
+        heatExchangerTemp: null,
+        outsideTemp: null,
+        compressorFreq: null,
+        power: null,
+        mode: null,
+      );
+    }
+
     return MonitorData(
       fan: decodeMonitorInt(values['fan'])?.toDouble(),
       fanAngle: decodeMonitorValue(values['fangl']),
