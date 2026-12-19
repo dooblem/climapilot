@@ -1,7 +1,9 @@
 # ClimaPilot
 
-A new Flutter project.
+__Work In Progress__
 
-# TODO
+A local/wifi remote control for some Air Conditioners (currently only some Daikin models).
 
-* renommer le projet sans Daikin: Aircon Remote ?
+Developed with Flutter, in Dart language.
+
+Supported platforms: Android, Linux
