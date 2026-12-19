@@ -1,5 +1,5 @@
 name: climapilot
-description: "Remote control for some Daikin Air Conditioners"
+description: "A local/wifi remote control for some Air Conditioners (currently only some Daikin models)."
 publish_to: 'none'
 version: 0.1.0+1
 
