@@ -1,58 +1,75 @@
 # ClimaPilot
 
-A local/wifi remote control for some Air Conditioners (currently only some Daikin models).
+ClimaPilot is a local WiFi remote control for air conditioners (currently limited to some Daikin wifi modules).
 
 ![ClimaPilot Screenshot](https://github.com/dooblem/climapilot/releases/download/v0.1.0/screenshot_v0.1.0.png?raw=true)
 
-Developed with [Flutter](https://flutter.dev/), in [Dart](https://dart.dev/) language.
+Developed with [Flutter](https://flutter.dev/) and the [Dart](https://dart.dev/) programming language.
 
-Supported platforms: Android, Linux
-* Flutter can also build for iOS or Windows. Feel free to contact me if your are willing to test.
+## Supported platforms
 
-## Supported Aircons
+- Android
+- Linux
 
-Currently, only the following Wifi modules are working (Daikin only):
-* Daikin Wifi module BRP069 (old firmwares only)
-* Faikout module
+Flutter can also build for iOS and Windows. Contact me if you are willing to help test one of these platforms.
 
-Before installing the app, you can check with your browser: `http://YOUR-AIRCON-IP-ADDRESS/aircon/get_control_info`
+## Supported air conditioners
 
-(plain http, no https! )
+ClimaPilot currently works with the following Daikin Wi-Fi modules:
 
-If you see a line starting with `ret=OK`, your aircon will work with ClimaPilot.
+- Daikin Wi-Fi module BRP069 with older firmware
+- [Faikout module](https://codeberg.org/RevK/ESP32-Faikout)
+
+Before installing the app, open the following address in a browser:
+
+```text
+http://YOUR-AIR-CONDITIONER-IP-ADDRESS/aircon/get_control_info
+```
+
+**Use HTTP, not HTTPS.**
+
+If the response contains a line beginning with `ret=OK`, ClimaPilot should be able to communicate with the air conditioner.
 
 Daikin updated their firmwares to cloud/internet only access, so check carefully before updating!
 
-What additional Aircons may be supported in the future:
-* other Aircons/modules supported by HA or [pydaikin](https://github.com/fredrike/pydaikin)
-* other Aircon brands, though it will require some work
+Additional models and modules may be supported in the future:
+
+- Other devices supported by [Home Assistant](https://www.home-assistant.io/) or [pydaikin](https://github.com/fredrike/pydaikin)
+- Other air-conditioner brands, which may require additional work
 
 ## Features
 
-I tried to make it better than than [Home Assistant](https://www.home-assistant.io/) or other home automation systems:
+- **Half-degree set points**
+  - Supports target temperatures in 0.5 °C increments.
+  - It's a shame HA is not providing a config for half degrees. I hope it will change in the future. [HA issue here](https://github.com/home-assistant/core/issues/153989).
 
-* __Half Degrees__ set point
-  * It's a shame HA is not providing a config for half degrees. I hope it will change in the future. [HA issue here](https://github.com/home-assistant/core/issues/153989).
-* More __simple/robust__
-  * Not dependent of an home automation system. Will work even if HA is down.
-* __Quicker__ to load
-  * HA dashboard takes 1 or 2s to load on my old phone
-* __Handy Swing__ Horizontal / Vertical controls
-  * 2 buttons for horiz/vertical swings, like the hardware remote: more handy to fine tune the flaps than the single selector.
-* __Room temperature__ corrected by offset
-  * Room temp displayed by HA is the aircon temperature, a few degrees higher. Having the right temperature here allows you to check how close the Airon is from the set point.
-* Additional __monitor data__
-  * if your Aircon supports the `/aircon/get_monitordata` endpoint: Heat Exchanger temperature, Fan speed
+- **Simple and independent operation**
+  - ClimaPilot does not depend on a home automation system. It will work even if HA is unavailable.
 
-## Why I developped this
+- **Fast startup**
+  - The interface loads quickly, even on older phones (HA dashboard can take 1/2s to load).
+
+- **Separate swing controls**
+  - Horizontal and vertical swing buttons follow the layout of a hardware remote. Easier to adjust the flaps / air direction.
+
+- **Room temperature corrected by offset**
+  - An offset can be applied to the temperature reported by the air conditioner.
+  - The Room temp displayed by HA is the aircon temperature, a few degrees higher. Having the right temperature here allows you to check how close the Airon is from the set point.
+
+- **Additional monitor data**
+  When `/aircon/get_monitordata` is available, ClimaPilot can display information such as heat-exchanger temperature and fan speed.
+
+- **Direct local control**
+  Commands are sent over the local network without relying on an external cloud service.
+
+## Why ClimaPilot?
 
 A few years ago, the Daikin Mobile Controler app was working fine for me.
 
 Daikin updated the app and you cannot control your Aircon locally anymore: your are forced to update to a cloud/internet only firmware.
 
-I decided to keep the old firmware, and managed my Aircons with [openHAB](https://www.openhab.org/), then [Home Assistant](https://www.home-assistant.io/).
-
-The fact that HA is not handling half degree set point, and is missing some technical info like the heat exchanger temp bothered me, so I decided to create this app (with great help of Github Copilot).
+I kept the older firmware and first managed my air conditioners with [openHAB](https://www.openhab.org/) and later [Home Assistant](https://www.home-assistant.io/).
+Home Assistant did not provide all of the controls and technical information I wanted, including a native half-degree set point and heat-exchanger temperature, so I created ClimaPilot with assistance from GitHub Copilot.
 
 ## TODO / missing
 
@@ -61,5 +78,12 @@ What is still missing:
 * support for other aircons supported by [pydaikin](https://github.com/fredrike/pydaikin)
 * Google Play Store : I'm waiting for the 1st users to see if I open a Google dev account (though it's cheap, I have to pay for it).
 * Windows and iOS apps
+- Farenheit unit
 
-Feel free to open issues / contact me!
+## Contributing
+
+Bug reports, compatibility reports, feature requests, and pull requests are welcome. Please open an issue and include the air-conditioner and Wi-Fi-module models when reporting compatibility problems.
+
+## License
+
+ClimaPilot is licensed under the [Apache License 2.0](LICENSE).
