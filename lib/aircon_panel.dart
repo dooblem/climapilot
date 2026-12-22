@@ -375,9 +375,7 @@ class _AirconPanelState extends State<AirconPanel> {
             ? Theme.of(context).colorScheme.primaryContainer
             : null,
         // Same border as IconButton.outlined.
-        side: isOn
-            ? null
-            : BorderSide(color: Theme.of(context).colorScheme.outline),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       onPressed: _busy || _info == null ? null : onToggle,
     );
