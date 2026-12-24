@@ -21,6 +21,9 @@ class ManageAirconsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.light
+          ? Colors.white
+          : null,
       appBar: AppBar(title: const Text('Manage Aircons')),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Add aircon',
@@ -251,6 +254,9 @@ class _AirconEditPageState extends State<AirconEditPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.light
+          ? Colors.white
+          : null,
       appBar: AppBar(
         title: Text(widget.aircon == null ? 'Add aircon' : 'Edit aircon'),
         actions: [

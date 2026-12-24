@@ -13,6 +13,9 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.light
+          ? Colors.white
+          : null,
       appBar: AppBar(title: const Text('Settings')),
       body: ListenableBuilder(
         listenable: settings,

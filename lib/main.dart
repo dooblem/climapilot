@@ -168,6 +168,9 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
   Widget _buildPage(BuildContext context, List<Aircon> aircons) {
     return Scaffold(
       //appBar: AppBar(title: const Text('Daikin')),
+      backgroundColor: Theme.of(context).brightness == Brightness.light
+          ? Colors.white
+          : null,
       body: Center(
         child: SingleChildScrollView(
           child: Column(
