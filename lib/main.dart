@@ -166,6 +166,9 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
   }
 
   Widget _buildPage(BuildContext context, List<Aircon> aircons) {
+    // Disabled aircons get no panel, so their API is never requested.
+    final enabledAircons = aircons.where((aircon) => aircon.enabled).toList();
+
     return Scaffold(
       //appBar: AppBar(title: const Text('Daikin')),
       backgroundColor: Theme.of(context).brightness == Brightness.light
@@ -182,7 +185,7 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                 spacing: 48,
                 runSpacing: 32,
                 children: [
-                  for (final aircon in aircons)
+                  for (final aircon in enabledAircons)
                     // Each aircon has its own color theme, in the current
                     // light or dark brightness.
                     Theme(
@@ -194,11 +197,14 @@ class _ControlInfoPageState extends State<ControlInfoPage> {
                 ],
               ),
 
-              if (aircons.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(16),
+              if (enabledAircons.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(16),
                   child: Text(
-                    'No aircon configured. Add one in the settings.',
+                    aircons.isEmpty
+                        ? 'No aircon configured. Add one in the settings.'
+                        : 'All aircons are disabled. '
+                              'Enable one in the settings.',
                     textAlign: TextAlign.center,
                   ),
                 ),

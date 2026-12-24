@@ -85,6 +85,7 @@ class _AirconEditPageState extends State<AirconEditPage> {
   );
   late ColorSeed _colorSeed = widget.aircon?.colorSeed ?? ColorSeed.baseline;
   late bool _halfDegree = widget.aircon?.halfDegree ?? false;
+  late bool _enabled = widget.aircon?.enabled ?? true;
   bool _testing = false;
 
   @override
@@ -105,6 +106,7 @@ class _AirconEditPageState extends State<AirconEditPage> {
             DateTime.now().microsecondsSinceEpoch.toString(),
         name: _name.text.trim(),
         host: _host.text.trim(),
+        enabled: _enabled,
         halfDegree: _halfDegree,
         colorSeed: _colorSeed,
         roomTempOffset: _parseOffset(_roomTempOffset.text)!,
@@ -316,6 +318,12 @@ class _AirconEditPageState extends State<AirconEditPage> {
               ),
               value: _halfDegree,
               onChanged: (value) => setState(() => _halfDegree = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Enabled'),
+              value: _enabled,
+              onChanged: (value) => setState(() => _enabled = value),
             ),
             const SizedBox(height: 8),
 

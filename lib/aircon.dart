@@ -34,6 +34,9 @@ class Aircon {
   final String name;
   final String host;
 
+  /// A disabled aircon is hidden from the main page and never contacted.
+  final bool enabled;
+
   /// Whether the set temp moves in 0.5 degree steps instead of whole degrees.
   final bool halfDegree;
 
@@ -47,6 +50,7 @@ class Aircon {
     required this.id,
     required this.name,
     required this.host,
+    this.enabled = true,
     this.halfDegree = false,
     this.roomTempOffset = defaultRoomTempOffset,
     this.colorSeed = ColorSeed.baseline,
@@ -59,6 +63,7 @@ class Aircon {
     'id': id,
     'name': name,
     'host': host,
+    'enabled': enabled,
     'halfDegree': halfDegree,
     'roomTempOffset': roomTempOffset,
     // Saved by name, so reordering the enum doesn't change a saved choice.
@@ -69,6 +74,7 @@ class Aircon {
     id: json['id'] as String,
     name: json['name'] as String,
     host: json['host'] as String,
+    enabled: json['enabled'] as bool? ?? true,
     halfDegree: json['halfDegree'] as bool? ?? false,
     roomTempOffset:
         (json['roomTempOffset'] as num?)?.toDouble() ?? defaultRoomTempOffset,
